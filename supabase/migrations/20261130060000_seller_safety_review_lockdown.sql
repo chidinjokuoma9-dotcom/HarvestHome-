@@ -218,31 +218,33 @@ begin
    if not v_has_unapproved then
      update public.listings set compliance_status='approved',compliance_reviewed_at=now(),
        compliance_reviewed_by=auth.uid(),compliance_review_note=null where id=l.id;
-     if coalesce(l.publication_plan,'free')='free' then
+     select * into v_payment from public.payments p
+       where p.listing_id=l.id and p.seller_id=l.seller_id and p.user_id=l.seller_id
+         and p.status='success' and upper(coalesce(p.currency,'NGN'))='NGN'
+         and p.activated_at is null
+         and (
+           (p.service in ('featured','featured_7') and p.amount in (115000,200000))
+           or (p.service='featured_14' and p.amount in (215000,400000))
+           or (p.service='featured_30' and p.amount in (415000,800000))
+         )
+       order by p.created_at desc limit 1 for update;
+     if v_payment.id is not null then
+       v_days:=case
+         when v_payment.service in ('featured','featured_7') then 7
+         when v_payment.service='featured_14' then 14 else 30 end;
+       v_featured_plan:='featured_'||v_days;
+       perform set_config('app.harvesthome_paid_activation','1',true);
+       update public.listings set publication_plan=v_featured_plan,status='approved',
+         publish_expires_at=null where id=l.id;
+       insert into public.featured_listings(listing_id,starts_at,ends_at,created_by,source_payment_id,activation_pending)
+        values(l.id,now(),now()+make_interval(days=>v_days),l.seller_id,v_payment.id,false)
+        on conflict(listing_id) do update set starts_at=now(),ends_at=excluded.ends_at,
+          created_by=l.seller_id,source_payment_id=excluded.source_payment_id,activation_pending=false;
+       update public.payments set activated_at=now() where id=v_payment.id;
+     elsif coalesce(l.publication_plan,'free')='free' then
        perform set_config('app.harvesthome_paid_activation','1',true);
        update public.listings set status='approved',
          publish_expires_at=coalesce(publish_expires_at,now()+interval '48 hours') where id=l.id;
-     elsif coalesce(l.publication_plan,'') in ('featured_7','featured_14','featured_30') then
-       select * into v_payment from public.payments p
-        where p.listing_id=l.id and p.seller_id=l.seller_id and p.user_id=l.seller_id
-          and p.status='success' and upper(coalesce(p.currency,'NGN'))='NGN'
-          and (
-            (l.publication_plan='featured_7' and p.service in ('featured','featured_7') and p.amount=115000)
-            or (l.publication_plan='featured_14' and p.service='featured_14' and p.amount=215000)
-            or (l.publication_plan='featured_30' and p.service='featured_30' and p.amount=415000)
-          )
-          and p.activated_at is null
-        order by p.created_at desc limit 1 for update;
-       if v_payment.id is not null then
-         v_days:=case when l.publication_plan='featured_7' then 7 when l.publication_plan='featured_14' then 14 else 30 end;
-         perform set_config('app.harvesthome_paid_activation','1',true);
-         update public.listings set status='approved',publish_expires_at=null where id=l.id;
-         insert into public.featured_listings(listing_id,starts_at,ends_at,created_by,source_payment_id,activation_pending)
-          values(l.id,now(),now()+make_interval(days=>v_days),l.seller_id,v_payment.id,false)
-          on conflict(listing_id) do update set starts_at=now(),ends_at=excluded.ends_at,
-            created_by=l.seller_id,source_payment_id=excluded.source_payment_id,activation_pending=false;
-         update public.payments set activated_at=now() where id=v_payment.id;
-       end if;
      end if;
    end if;
  end if;

@@ -1,7 +1,7 @@
 -- HarvestHome Daily Brief: isolated opt-in newsletter subscribers and send audit.
 create table if not exists public.newsletter_subscribers (
   id uuid primary key default gen_random_uuid(),
-  email text not null,
+  email text not null unique,
   first_name text,
   status text not null default 'pending' check (status in ('pending','subscribed','unsubscribed')),
   consented_at timestamptz not null default now(),

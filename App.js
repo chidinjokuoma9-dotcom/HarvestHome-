@@ -2628,7 +2628,7 @@ try{
  if(requiresCompliance&&complianceFiles.length){
   if(statusRoot){statusRoot.style.display="block";statusRoot.innerHTML='<div class="dashboard-callout"><b>Uploading private supporting documents…</b><p>Documents are not public. HarvestHome staff will review them before this listing can appear.</p></div>';}
   const documentType=String(d.compliance_document_type||"other");
-  const submissionBatchId=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():("batch-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+  const submissionBatchId=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
   for(const file of complianceFiles){
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
    const randomName=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"-"+safeName;

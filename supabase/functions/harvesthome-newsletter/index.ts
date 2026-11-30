@@ -84,6 +84,16 @@ Deno.serve(async (req: Request) => {
         if(error) throw new Error("Could not load the subscriber list.");
         return json({ok:true,subscribers:rows||[]});
       }
+      if(action==="admin_unsubscribe"){
+        const subscriberId=String(input.subscriber_id||"");
+        if(!/^[0-9a-f-]{36}$/i.test(subscriberId)) return json({error:"Choose a valid subscriber record."},400);
+        const {data:record,error:lookupError}=await admin.from("newsletter_subscribers").select("id,status").eq("id",subscriberId).maybeSingle();
+        if(lookupError||!record) return json({error:"Subscriber record not found."},404);
+        if(record.status==="unsubscribed") return json({ok:true,message:"This address is already suppressed."});
+        const {error:updateError}=await admin.from("newsletter_subscribers").update({status:"unsubscribed",unsubscribed_at:new Date().toISOString(),confirm_token_hash:null,confirm_token_expires_at:null,updated_at:new Date().toISOString()}).eq("id",subscriberId);
+        if(updateError) throw new Error("Could not suppress this subscriber.");
+        return json({ok:true,message:"Subscriber suppressed from future sends."});
+      }
       const subject=String(input.subject||"").trim().slice(0,150);
       const body=String(input.body||"").trim().slice(0,20000);
       if(subject.length<4||body.length<20) return json({error:"Enter a clear subject and newsletter text (at least 20 characters)."},400);

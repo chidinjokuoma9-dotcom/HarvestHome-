@@ -82,13 +82,58 @@ begin
  end if;
 end $test$;
 
+-- A verified Featured payment must remain unconsumed while evidence is pending,
+-- then activate for its full duration after staff approves the complete evidence batch.
+insert into public.listings(id,seller_id,category,title,status,publication_plan)
+values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','11111111-1111-4111-8111-111111111111','Houses','Paid test house','pending','free');
+insert into public.payments(id,listing_id,seller_id,user_id,status,currency,service,amount,reference)
+values('ffffffff-ffff-4fff-8fff-ffffffffffff','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+ '11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111',
+ 'success','NGN','featured_7',115000,'SMOKE-FEATURED-REF');
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select public.activate_paid_featured_payment('SMOKE-FEATURED-REF');
+do $test$
+begin
+ if not exists(select 1 from public.payments where id='ffffffff-ffff-4fff-8fff-ffffffffffff' and activated_at is null) then
+  raise exception 'Successful Featured payment was consumed before compliance approval';
+ end if;
+ if not exists(select 1 from public.listings where id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' and status='pending') then
+  raise exception 'Paid listing became public before compliance approval';
+ end if;
+end $test$;
+insert into public.seller_listing_documents(
+ id,listing_id,seller_id,document_type,submission_batch_id,storage_path,original_file_name,mime_type,file_size_bytes
+) values(
+ 'abababab-abab-4bab-8bab-abababababab','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+ '11111111-1111-4111-8111-111111111111','vehicle_ownership','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeef',
+ '11111111-1111-4111-8111-111111111111/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/paid-evidence.pdf',
+ 'paid-evidence.pdf','application/pdf',1024
+);
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+select public.review_seller_listing_document('abababab-abab-4bab-8bab-abababababab','approved',null);
+do $test$
+begin
+ if not exists(select 1 from public.listings where id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+   and status='approved' and publication_plan='featured_7' and compliance_status='approved') then
+  raise exception 'Featured listing did not activate after evidence approval';
+ end if;
+ if not exists(select 1 from public.payments where id='ffffffff-ffff-4fff-8fff-ffffffffffff' and activated_at is not null) then
+  raise exception 'Successful Featured payment was not activated after evidence approval';
+ end if;
+ if not exists(select 1 from public.featured_listings where listing_id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+   and ends_at>now()+interval '6 days') then
+  raise exception 'Featured promotion did not receive its full seven-day term';
+ end if;
+end $test$;
+
 select public.submit_listing_fraud_report(
  'cccccccc-cccc-4ccc-8ccc-cccccccccccc','fake_or_misleading','Smoke test report'
 );
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
-update public.listing_fraud_reports set status='investigating',staff_notes='Smoke test staff note',
- reviewed_by='22222222-2222-4222-8222-222222222222',reviewed_at=now()
- where listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+select public.review_listing_fraud_report(
+ (select id from public.listing_fraud_reports where listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+ 'investigating','Smoke test staff note'
+);
 do $test$
 begin
  if not exists(select 1 from public.listing_fraud_reports where listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'

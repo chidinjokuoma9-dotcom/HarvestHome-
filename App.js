@@ -2501,7 +2501,7 @@ if(!(await checkListingMedia(form))){toast("Please replace the media marked ✕ 
 if(images.length>C.MAX_IMAGE_FILES){toast("Please select no more than "+C.MAX_IMAGE_FILES+" photos.",true);return}
 if(video&&video.size>C.MAX_VIDEO_MB*1024*1024){toast("Video must be "+C.MAX_VIDEO_MB+" MB or smaller.",true);return}
 const requiresCompliance=listingNeedsComplianceDocuments(d.category);
-if(requiresCompliance&&!complianceFiles.length){toast("This category needs supporting ownership or authority documents before it can be published.",true);return}
+if(requiresCompliance&&!complianceFiles.length&&!form.dataset.listingId){toast("This category needs supporting ownership or authority documents before it can be published.",true);return}
 if(complianceFiles.some(file=>file.size>10*1024*1024||!["application/pdf","image/jpeg","image/png"].includes(file.type))){toast("Each supporting document must be a PDF, JPG or PNG no larger than 10 MB.",true);return}
 try{
  if(!sb||!authUser)throw new Error("Seller listing service is unavailable. Please sign in again.");

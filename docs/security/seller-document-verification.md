@@ -57,3 +57,14 @@ Add a risk-based seller-document review and fraud-reporting flow without changin
 6. Run static checks and a dedicated staging/test project if available; verify the full regression matrix.
 7. Present the complete branch/PR and test evidence for approval before any merge or production migration.
 
+
+## Additional publication bypasses found in the second database-function inventory
+A second read-only inventory confirmed that guarding only `approve_paid_listing(uuid)` would still be incomplete:
+- `activate_paid_featured_payment(text)` directly sets a listing to approved after payment validation.
+- `activate_paid_featured_payment_server(uuid, uuid)` also directly sets approved and is a server-side activation route.
+- `activate_paid_lifetime_listing(text)` upgrades an already-approved listing to Lifetime; it must refuse to activate while compliance is unresolved, without losing the successful payment record.
+- `activate_pending_featured_on_listing_approval()` reacts to status approval and must not start a featured period for a compliance-blocked listing.
+- `record_listing_view(uuid)` currently counts views on any approved listing and should use the same public-eligibility predicate.
+- Seller recommendation/referral/reward RPCs query approved listings; these are not direct publication paths but should not treat compliance-blocked listings as publicly eligible.
+
+The final migration must preserve the full bodies and current payment validation of these functions, not replace them with simplified versions. The database change is not safe to apply until these function definitions, the free-publication trigger, protected-field trigger, public RLS policy, partner-store RPC and frontend are updated and tested as one release.

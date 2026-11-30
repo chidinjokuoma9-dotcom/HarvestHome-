@@ -42,12 +42,12 @@ Deno.serve(async (req: Request) => {
       const firstName = String(input.first_name||"").trim().slice(0,80);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400);
       if (input.consent !== true) return json({error:"Please confirm that you want to receive the HarvestHome newsletter."},400);
-      const {data:existing} = await admin.from("newsletter_subscribers").select("id,status,updated_at").eq("email",email).maybeSingle();
+      const {data:existing} = await admin.from("newsletter_subscribers").select("id,status,updated_at,unsubscribe_token_hash").eq("email",email).maybeSingle();
       if (existing?.status === "subscribed") return json({ok:true,message:"This email is already subscribed."});
       if (existing?.status === "pending" && Date.now()-new Date(existing.updated_at).getTime()<60000) return json({ok:true,message:"A confirmation email was recently requested. Please check your inbox before requesting another."});
       const confirmToken=token(), unsubToken=existing?.id ? null : token();
       const row:any={email,first_name:firstName,status:"pending",consented_at:new Date().toISOString(),confirmed_at:null,unsubscribed_at:null,confirm_token_hash:await hash(confirmToken),confirm_token_expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),updated_at:new Date().toISOString()};
-      if (unsubToken) row.unsubscribe_token_hash=await hash(unsubToken);
+      row.unsubscribe_token_hash=existing?.unsubscribe_token_hash || await hash(unsubToken || token());
       const {data:saved,error}=await admin.from("newsletter_subscribers").upsert(row,{onConflict:"email",ignoreDuplicates:false}).select("id,unsubscribe_token_hash").single();
       if (error || !saved) { console.error("newsletter signup write failed",error?.message); return json({error:"We could not save your signup. Please try again later."},500); }
       const confirmUrl=SITE+"/newsletter.html?confirm="+encodeURIComponent(confirmToken);

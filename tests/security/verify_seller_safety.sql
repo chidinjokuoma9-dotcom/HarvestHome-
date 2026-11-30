@@ -23,18 +23,36 @@ begin
 end $$;
 
 insert into public.seller_listing_documents(
- id,listing_id,seller_id,document_type,storage_path,original_file_name,mime_type,file_size_bytes
+ id,listing_id,seller_id,document_type,submission_batch_id,storage_path,original_file_name,mime_type,file_size_bytes
 ) values(
  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
  '11111111-1111-4111-8111-111111111111',
- 'ownership',
+ 'ownership','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
  '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/evidence.pdf',
  'evidence.pdf','application/pdf',1024
+),(
+ 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+ '11111111-1111-4111-8111-111111111111',
+ 'title_deed','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+ '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/title.pdf',
+ 'title.pdf','application/pdf',2048
 );
 
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 select public.review_seller_listing_document('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','approved',null);
+do $
+begin
+ if not exists(select 1 from public.listings where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+   and status='pending' and compliance_status='pending') then
+   raise exception 'Listing published before all current documents were reviewed';
+ end if;
+ if (select count(*) from public.seller_listing_documents where listing_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and is_current)<>2 then
+   raise exception 'Multi-file submission batch was not preserved';
+ end if;
+end $;
+select public.review_seller_listing_document('dddddddd-dddd-4ddd-8ddd-dddddddddddd','approved',null);
 do $$
 begin
  if not exists(select 1 from public.listings where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'

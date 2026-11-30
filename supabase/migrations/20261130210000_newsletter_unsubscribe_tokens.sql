@@ -12,3 +12,4 @@ create index if not exists newsletter_unsubscribe_tokens_subscriber_idx
 
 alter table public.newsletter_unsubscribe_tokens enable row level security;
 revoke all on public.newsletter_unsubscribe_tokens from anon, authenticated;
+grant all on public.newsletter_unsubscribe_tokens to service_role;

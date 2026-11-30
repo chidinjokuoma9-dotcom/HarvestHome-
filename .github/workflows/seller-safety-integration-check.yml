@@ -32,6 +32,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261130000000_seller_document_verification.sql
+      - name: Apply review lockdown and deferred-payment migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261130060000_seller_safety_review_lockdown.sql
       - name: Verify publication gates, private storage, review and fraud reporting
         env:
           PGPASSWORD: postgres

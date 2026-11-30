@@ -2553,6 +2553,19 @@ try{
   put(KEYS.sellerListings,[{...row,seller:authUser.user_metadata?.full_name||authUser.email||"HarvestHome Seller",images:[],video:null},...cached]);
   // Free publication is intentionally excluded from the reward programme.
  }
+ if(requiresCompliance&&complianceFiles.length){
+  if(statusRoot){statusRoot.style.display="block";statusRoot.innerHTML='<div class="dashboard-callout"><b>Uploading private supporting documents…</b><p>Documents are not public. HarvestHome staff will review them before this listing can appear.</p></div>';}
+  const documentType=String(d.compliance_document_type||"other");
+  for(const file of complianceFiles){
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+   const randomName=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"-"+safeName;
+   const storagePath=authUser.id+"/"+row.id+"/"+randomName;
+   const uploaded=await sb.storage.from("seller-documents").upload(storagePath,file,{contentType:file.type,upsert:false});
+   if(uploaded.error)throw uploaded.error;
+   const meta=await sb.from("seller_listing_documents").insert({listing_id:row.id,seller_id:authUser.id,document_type:documentType,storage_path:storagePath,original_file_name:file.name,mime_type:file.type,file_size_bytes:file.size});
+   if(meta.error)throw meta.error;
+  }
+ }
  if(statusRoot){
   statusRoot.style.display="block";
   statusRoot.innerHTML='<div class="dashboard-callout"><b>Listing created. Uploading your media…</b><p id="mediaProgressText">Preparing the first file…</p></div>';
@@ -2609,26 +2622,27 @@ try{
   // A free listing becomes publicly visible only after its submission and media uploads finish.
   // Start its 48-hour public period at successful publication, even when no media was attached.
   const publishExpiresAt=new Date(Date.now()+48*60*60*1000).toISOString();
-  const publishUpdate={status:"approved",publication_plan:"free",publish_expires_at:publishExpiresAt};
-  if(cover_url)publishUpdate.cover_url=cover_url;
-  if(video_url)publishUpdate.video_url=video_url;
+  const publishUpdate=requiresCompliance
+    ?{cover_url:cover_url||row.cover_url,video_url:video_url||row.video_url}
+    :{status:"approved",publication_plan:"free",publish_expires_at:publishExpiresAt};
+  if(!cover_url)delete publishUpdate.cover_url;
+  if(!video_url)delete publishUpdate.video_url;
   const ur=await sb.from("listings").update(publishUpdate).eq("id",row.id).eq("seller_id",authUser.id);
   if(ur.error)throw ur.error;
-  if(!ur.data && !ur.error){
-    // Supabase may return no row data for an update without .select(); the absence is not an error.
-  }
  }
  await syncListings();
- if(statusRoot)statusRoot.innerHTML='<div class="dashboard-callout"><b>All uploads complete — 100% ✓</b><p>Every selected photo and video has finished uploading. Your free listing is now public for 48 hours. Paid Featured promotions require moderator approval.</p></div>';
+ if(statusRoot)statusRoot.innerHTML=requiresCompliance
+  ?'<div class="dashboard-callout"><b>Documents submitted for review ✓</b><p>Your listing is saved but will remain private until HarvestHome reviews and approves the supporting documents. A successful payment does not replace document review.</p></div>'
+  :'<div class="dashboard-callout"><b>All uploads complete — 100% ✓</b><p>Every selected photo and video has finished uploading. Your free listing is now public for 48 hours. Paid Featured promotions require moderator approval.</p></div>';
  try{localStorage.removeItem(HH_LISTING_DRAFT_KEY)}catch{}
- if(!resumeId){
+ if(!resumeId&&!requiresCompliance){
   const saved=await createNotification(authUser.id,"listing_published","Listing published",'Your free listing "'+d.title+'" is now public for 48 hours. A moderator may block or remove it if necessary.',row.id);
   if(saved)await syncNotifications();
  }
  close();
  state.view="dashboard";state.dashboardTab="listings";render();
- showListingSubmittedConfirmation(d.title||row.title,row.id);
- toast(files.length?"All listing media uploaded successfully.":"Listing submitted successfully.");
+ if(!requiresCompliance)showListingSubmittedConfirmation(d.title||row.title,row.id);
+ toast(requiresCompliance?"Listing saved and awaiting document review.":(files.length?"All listing media uploaded successfully.":"Listing submitted successfully."));
  return;
 }catch(err){
  if(submitBtn){submitBtn.disabled=false;submitBtn.textContent="Publish listing"}

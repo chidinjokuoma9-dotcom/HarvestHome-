@@ -226,6 +226,23 @@
       .insights-accordion>summary{align-items:flex-start;gap:12px}
       .insights-accordion>summary::after{padding:8px 10px;font-size:.74rem}
     }
+
+    /* Newsletter signup repeated at the end of the newsroom page. */
+    .news-newsletter{margin:30px 0 0;padding:clamp(22px,4vw,38px);border:1px solid #e7d7bf;border-radius:5px;background:linear-gradient(120deg,#f5ead9,#fffefa);box-shadow:var(--shadow)}
+    .news-newsletter-inner{max-width:760px;margin:auto;text-align:center}
+    .news-newsletter .eyebrow{color:#a45639}
+    .news-newsletter h2{margin:8px 0;color:#203650;font:600 clamp(1.7rem,3.5vw,2.35rem)/1.2 Georgia,"Times New Roman",serif}
+    .news-newsletter p{color:#687382;margin:8px auto 18px;max-width:650px}
+    .news-newsletter form{display:grid;grid-template-columns:1fr 1fr;gap:11px;text-align:left}
+    .news-newsletter input[type="text"],.news-newsletter input[type="email"]{width:100%;min-width:0;padding:12px;border:1px solid #d9cfbf;border-radius:4px;background:#fffefa;font:inherit}
+    .news-newsletter .newsletter-consent{grid-column:1/-1;display:flex;gap:9px;align-items:flex-start;color:#687382;font-size:.85rem}
+    .news-newsletter .newsletter-consent input{margin-top:5px}
+    .news-newsletter button{grid-column:1/-1;justify-self:center;border:0;border-radius:3px;padding:12px 24px;background:#203650;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+    .news-newsletter button:hover{background:#a45639}.news-newsletter button:disabled{opacity:.65;cursor:wait}
+    .news-newsletter .newsletter-status{margin:12px 0 0;padding:10px;border-radius:4px;background:#eef5ed;color:#285b38;white-space:pre-wrap}
+    .news-newsletter .newsletter-status.error{background:#fff0ed;color:#8f2d20}
+    .news-newsletter .newsletter-privacy{font-size:.8rem;margin-top:12px}
+    @media(max-width:540px){.news-newsletter form{grid-template-columns:1fr}.news-newsletter .newsletter-consent,.news-newsletter button{grid-column:1}}
   </style>
 </head>
 <body>
@@ -349,6 +366,22 @@
       <div><h2 id="contribute-title">Have useful knowledge to share?</h2><p>We welcome original article ideas and practical contributions relevant to our communities.</p></div>
       <a class="button" href="mailto:support@harvesthome.ng?subject=HarvestHome%20Editorial%20Contribution">Suggest an article</a>
     </section>
+
+    <section class="news-newsletter" id="daily-brief-signup" aria-labelledby="daily-brief-title">
+      <div class="news-newsletter-inner">
+        <span class="eyebrow">Your weekly read · Free subscription</span>
+        <h2 id="daily-brief-title">Get the HarvestHome Daily Brief</h2>
+        <p>A thoughtful weekly selection of important stories, useful explainers and opportunities from Nigeria, Africa and around the world — delivered straight to your inbox.</p>
+        <form id="news-page-newsletter-form">
+          <label><span class="small">First name (optional)</span><input type="text" id="news-page-first-name" maxlength="80" autocomplete="given-name" placeholder="Your first name"></label>
+          <label><span class="small">Email address</span><input type="email" id="news-page-email" maxlength="254" autocomplete="email" placeholder="you@example.com" required></label>
+          <label class="newsletter-consent"><input type="checkbox" id="news-page-consent" required><span>I agree to receive the weekly HarvestHome Daily Brief by email. I understand I can unsubscribe at any time.</span></label>
+          <button type="submit" id="news-page-newsletter-submit">Subscribe free</button>
+        </form>
+        <div class="newsletter-status" id="news-page-newsletter-status" role="status" aria-live="polite" hidden></div>
+        <p class="newsletter-privacy">We will email a confirmation link before activating your subscription. Your email is used to manage and deliver this newsletter, is not sold, and can be unsubscribed from at any time. Read our <a href="/privacy">Privacy Notice</a>.</p>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -428,6 +461,30 @@
     search.addEventListener("input",render);
     category.addEventListener("change",render);
     loadPublishedStories();
+  })();
+  </script>
+
+  <script>
+  (()=>{
+    "use strict";
+    const form=document.getElementById("news-page-newsletter-form");
+    if(!form)return;
+    const cfg=window.HARVESTHOME_CONFIG||{};
+    const endpoint=(cfg.SUPABASE_URL||"")+"/functions/v1/harvesthome-newsletter";
+    const button=document.getElementById("news-page-newsletter-submit");
+    const status=document.getElementById("news-page-newsletter-status");
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY){status.hidden=false;status.classList.add("error");status.textContent="The subscription service is temporarily unavailable. Please try again shortly.";return;}
+      button.disabled=true;button.textContent="Submitting…";status.hidden=false;status.classList.remove("error");status.textContent="Please wait…";
+      try{
+        const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.SUPABASE_ANON_KEY},body:JSON.stringify({action:"subscribe",email:document.getElementById("news-page-email").value,first_name:document.getElementById("news-page-first-name").value,consent:document.getElementById("news-page-consent").checked})});
+        const result=await response.json().catch(()=>({error:"The service returned an unreadable response."}));
+        if(!response.ok)throw new Error(result.error||"Please try again later.");
+        status.textContent=result.message||"Please check your inbox for a confirmation link.";form.reset();
+      }catch(error){status.classList.add("error");status.textContent=error.message||"We couldn't process your signup. Please try again.";}
+      finally{button.disabled=false;button.textContent="Subscribe free";}
+    });
   })();
   </script>
 </body>

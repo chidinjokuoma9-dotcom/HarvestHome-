@@ -1,0 +1,38 @@
+name: HarvestHome seller safety integration smoke test
+on:
+  push:
+    branches:
+      - feature/seller-document-verification
+  pull_request:
+    branches:
+      - main
+jobs:
+  postgres-migration-smoke-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply minimal HarvestHome schema fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/security/harvesthome_minimal_schema.sql
+      - name: Apply seller safety migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261130000000_seller_document_verification.sql
+      - name: Verify publication gates, private storage, review and fraud reporting
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/security/verify_seller_safety.sql

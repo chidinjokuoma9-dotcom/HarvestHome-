@@ -2754,8 +2754,13 @@ async function moderate(cmd){
     const {data:result,error:approvalError}=await sb.rpc('approve_paid_listing',{p_listing_id:id});
     if(approvalError)throw approvalError;
     if(!result?.approved){
-      toast('Approval blocked: no successful payment is linked to this exact listing.',true);
-      await createNotification(authUser.id,'payment_required','Payment required before approval',`Listing "${listing.title}" cannot be approved because no successful payment is linked to this exact listing.`,listing.id);
+      if(result?.compliance_required){
+        toast('Approval blocked: required seller documents must be reviewed and approved first.',true);
+        await createNotification(listing.seller_id,'document_review','Documents required before publication','Your listing "'+listing.title+'" is waiting for supporting document review. A successful payment does not replace this check.',listing.id);
+      }else{
+        toast('Approval blocked: no successful payment is linked to this exact listing.',true);
+        await createNotification(authUser.id,'payment_required','Payment required before approval',`Listing "${listing.title}" cannot be approved because no successful payment is linked to this exact listing.`,listing.id);
+      }
       render();
       return;
     }

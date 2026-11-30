@@ -82,7 +82,7 @@ update public.listing_fraud_reports set status='investigating',staff_notes='Smok
 do $test$
 begin
  if not exists(select 1 from public.listing_fraud_reports where listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-   and reason='fake_or_misleading' and status='open') then
+   and reason='fake_or_misleading' and status='investigating') then
    raise exception 'Fraud report submission failed';
  end if;
  if not exists(select 1 from public.listing_fraud_report_audit a join public.listing_fraud_reports r on r.id=a.report_id where r.listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc' and a.new_status='investigating') then

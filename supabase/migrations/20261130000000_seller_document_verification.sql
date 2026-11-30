@@ -364,7 +364,7 @@ grant execute on function public.review_seller_listing_document(uuid,text,text) 
 -- gate explicitly so a successful payment is never mistaken for document approval.
 create or replace function public.approve_paid_listing(p_listing_id uuid)
 returns jsonb language plpgsql security definer set search_path='public'
-as $
+as $function$
 declare
   v_seller_id uuid;
   v_title text;
@@ -416,12 +416,12 @@ begin
   return jsonb_build_object('approved',true,'payment_found',v_payment_found,
     'publication_plan',v_plan,'listing_id',p_listing_id,'title',v_title);
 end;
-$;
+$function$;
 
 -- Do not count a view on an item that is not eligible for public display.
 create or replace function public.record_listing_view(p_listing_id uuid)
 returns integer language plpgsql security definer set search_path='public'
-as $
+as $function$
 declare v_views integer;
 begin
   if auth.uid() is null then raise exception 'You must be logged in'; end if;
@@ -437,7 +437,7 @@ begin
     returning views into v_views;
   return coalesce(v_views,0);
 end;
-$;
+$function$;
 
 create or replace function public.submit_listing_fraud_report(
   p_listing_id uuid,p_reason text,p_details text default null

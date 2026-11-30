@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/seller-document-verification
+      - main
   pull_request:
     branches:
       - main
@@ -36,6 +37,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261130060000_seller_safety_review_lockdown.sql
+      - name: Apply current and historical Featured approval migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261130070000_featured_approval_legacy_and_current_amounts.sql
       - name: Verify publication gates, private storage, review and fraud reporting
         env:
           PGPASSWORD: postgres

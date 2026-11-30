@@ -84,9 +84,22 @@ create table if not exists public.listing_fraud_reports (
 create index if not exists listing_fraud_reports_status_idx on public.listing_fraud_reports(status,created_at desc);
 create index if not exists listing_fraud_reports_listing_idx on public.listing_fraud_reports(listing_id,created_at desc);
 
+create table if not exists public.listing_fraud_report_audit (
+  id uuid primary key default gen_random_uuid(),
+  report_id uuid not null references public.listing_fraud_reports(id) on delete cascade,
+  actor_id uuid not null references auth.users(id),
+  previous_status text,
+  new_status text not null,
+  staff_note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists listing_fraud_report_audit_report_idx
+  on public.listing_fraud_report_audit(report_id,created_at desc);
+
 alter table public.seller_listing_documents enable row level security;
 alter table public.seller_document_review_audit enable row level security;
 alter table public.listing_fraud_reports enable row level security;
+alter table public.listing_fraud_report_audit enable row level security;
 
 drop policy if exists seller_docs_select_owner_or_staff on public.seller_listing_documents;
 create policy seller_docs_select_owner_or_staff on public.seller_listing_documents
@@ -107,6 +120,10 @@ drop policy if exists seller_doc_audit_staff_select on public.seller_document_re
 create policy seller_doc_audit_staff_select on public.seller_document_review_audit
 for select to authenticated using (public.is_staff());
 -- Audit rows are written only by SECURITY DEFINER review/report functions.
+
+drop policy if exists fraud_report_audit_staff_select on public.listing_fraud_report_audit;
+create policy fraud_report_audit_staff_select on public.listing_fraud_report_audit
+for select to authenticated using (public.is_staff());
 
 drop policy if exists fraud_reports_staff_select on public.listing_fraud_reports;
 create policy fraud_reports_staff_select on public.listing_fraud_reports
@@ -270,6 +287,22 @@ using (
   or seller_id=auth.uid()
   or public.is_staff()
 );
+
+create or replace function public.audit_listing_fraud_report_update()
+returns trigger language plpgsql security definer set search_path='public'
+as $
+begin
+  if new.status is distinct from old.status or new.staff_notes is distinct from old.staff_notes then
+    insert into public.listing_fraud_report_audit(report_id,actor_id,previous_status,new_status,staff_note)
+    values(new.id,coalesce(auth.uid(),new.reviewed_by),old.status,new.status,new.staff_notes);
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists trg_audit_listing_fraud_report_update on public.listing_fraud_reports;
+create trigger trg_audit_listing_fraud_report_update
+after update on public.listing_fraud_reports
+for each row execute function public.audit_listing_fraud_report_update();
 
 -- The partner-store RPC is SECURITY DEFINER and therefore repeats the same gate.
 create or replace function public.get_active_partner_store_listings(p_slug text)

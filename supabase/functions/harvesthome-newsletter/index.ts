@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "unsubscribe") {
       const raw=String(input.token||""); if(!/^[a-f0-9]{64}$/.test(raw)) return json({error:"This unsubscribe link is invalid."},400);
-      const {data:row}=await admin.from("newsletter_subscribers").select("id").eq("unsubscribe_token_hash",await hash(raw)).maybeSingle();
+      const {data:row}=await admin.from("newsletter_subscribers").select("id").eq("unsubscribe_token_hash",raw).maybeSingle();
       if(!row) return json({error:"This unsubscribe link is invalid or has already been used."},400);
       const {error}=await admin.from("newsletter_subscribers").update({status:"unsubscribed",unsubscribed_at:new Date().toISOString(),confirm_token_hash:null,confirm_token_expires_at:null,updated_at:new Date().toISOString()}).eq("id",row.id);
       if(error) return json({error:"We could not process your request. Please try again."},500);
@@ -87,7 +87,6 @@ Deno.serve(async (req: Request) => {
       if(!rows?.length) return json({error:"There are no confirmed subscribers yet."},400);
       let sent=0,failed=0;
       for(const row of rows){
-        const {data:tokenRows}=await admin.from("newsletter_subscribers").select("unsubscribe_token_hash").eq("id",row.id).maybeSingle();
         const unsubscribeUrl=SITE+"/newsletter.html?unsubscribe="+encodeURIComponent(String(row.unsubscribe_token_hash||""));
         const safeBody=esc(body).replace(/\n/g,"<br>");
         const html='<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#203329;line-height:1.65"><div style="background:#176b3b;padding:20px;color:white"><strong>HarvestHome Daily Brief</strong></div><main style="padding:22px"><h1 style="font-size:24px">'+esc(subject)+'</h1><p>'+safeBody+'</p><hr><p style="font-size:13px;color:#68766c">You are receiving this because you subscribed to HarvestHome Daily Brief.</p><p style="font-size:13px"><a href="'+unsubscribeUrl+'">Unsubscribe</a> · <a href="'+SITE+'">HarvestHome</a></p></main></div>';

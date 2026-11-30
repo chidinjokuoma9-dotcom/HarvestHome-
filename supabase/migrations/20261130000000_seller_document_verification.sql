@@ -492,6 +492,9 @@ begin
   if length(coalesce(p_details,''))>2000 then raise exception 'Report details are too long'; end if;
   if not exists(select 1 from public.listings where id=p_listing_id and status='approved'
     and compliance_status in ('not_required','approved')) then raise exception 'Listing is not available to report'; end if;
+  if (select count(*) from public.listing_fraud_reports where reporter_id=auth.uid() and created_at>now()-interval '24 hours')>=20 then
+    raise exception 'Daily listing-report limit reached. Please contact HarvestHome support if the matter is urgent';
+  end if;
   if exists(select 1 from public.listing_fraud_reports where listing_id=p_listing_id
     and reporter_id=auth.uid() and created_at>now()-interval '24 hours') then
     raise exception 'You have already reported this listing recently';

@@ -293,7 +293,7 @@ using (
 
 create or replace function public.audit_listing_fraud_report_update()
 returns trigger language plpgsql security definer set search_path='public'
-as $
+as $function$
 begin
   if new.status is distinct from old.status or new.staff_notes is distinct from old.staff_notes then
     insert into public.listing_fraud_report_audit(report_id,actor_id,previous_status,new_status,staff_note)
@@ -301,7 +301,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 drop trigger if exists trg_audit_listing_fraud_report_update on public.listing_fraud_reports;
 create trigger trg_audit_listing_fraud_report_update
 after update on public.listing_fraud_reports

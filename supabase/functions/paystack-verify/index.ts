@@ -258,7 +258,7 @@ serve(async(req)=>{
       const isPartnerStore=payment.service==='partner_store_annual';
       const pendingCompliance=activation?.pending_compliance===true;
       const message=pendingCompliance
-        ?'Your payment was verified successfully. This listing needs supporting-document review before publication and Featured activation. Your successful payment is محفوظ and will be activated after HarvestHome approves the required documents. You do not need to pay again. Reference: '+transaction.reference+'.'
+        ?'Your payment was verified successfully. This listing needs supporting-document review before publication and Featured activation. Your successful payment is safe and will be activated after HarvestHome approves the required documents. You do not need to pay again. Reference: '+transaction.reference+'.'
         :isPartnerStore
         ?(activationError?'Your ₦15,000 Partner Store payment was successful, but activation needs attention. Please contact support@harvesthome.ng with reference '+transaction.reference+'.':'Your Partner Store annual subscription is active for 12 months. This covers listings displayed on your Partner Store only; your ordinary marketplace listing privileges and paid services are unchanged. Reference: '+transaction.reference+'.')
         :isLifetimeListing

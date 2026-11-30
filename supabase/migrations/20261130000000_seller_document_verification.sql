@@ -46,12 +46,14 @@ create table if not exists public.seller_listing_documents (
   review_status text not null default 'pending'
     check (review_status in ('pending','approved','rejected','needs_more_info')),
   is_current boolean not null default true,
+  submission_batch_id uuid not null default gen_random_uuid(),
   reviewer_id uuid references auth.users(id),
   reviewer_note text,
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
 alter table public.seller_listing_documents add column if not exists is_current boolean not null default true;
+alter table public.seller_listing_documents add column if not exists submission_batch_id uuid not null default gen_random_uuid();
 create index if not exists seller_listing_documents_listing_idx on public.seller_listing_documents(listing_id,created_at desc);
 create index if not exists seller_listing_documents_seller_idx on public.seller_listing_documents(seller_id,created_at desc);
 
@@ -248,7 +250,8 @@ as $function$
 begin
   update public.seller_listing_documents
     set is_current=false
-    where listing_id=new.listing_id and id<>new.id and is_current=true;
+    where listing_id=new.listing_id and id<>new.id and is_current=true
+      and submission_batch_id is distinct from new.submission_batch_id;
   perform set_config('app.harvesthome_compliance_submission','1',true);
   update public.listings
     set compliance_status='pending',status='pending',publish_expires_at=null

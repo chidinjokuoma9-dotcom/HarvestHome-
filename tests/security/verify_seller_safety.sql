@@ -5,7 +5,7 @@ insert into public.profiles(id,role) values
  ('11111111-1111-4111-8111-111111111111','Seller'),
  ('22222222-2222-4222-8222-222222222222','Admin');
 
-grant select on public.listings to authenticated;
+grant select on public.listings,public.partner_storefronts,public.partner_store_subscriptions to authenticated;
 grant insert,select on public.seller_listing_documents to authenticated;
 grant usage on schema storage to authenticated;
 grant insert,select on storage.objects to authenticated;

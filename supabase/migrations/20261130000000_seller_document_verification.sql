@@ -51,6 +51,7 @@ create table if not exists public.seller_listing_documents (
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.seller_listing_documents add column if not exists is_current boolean not null default true;
 create index if not exists seller_listing_documents_listing_idx on public.seller_listing_documents(listing_id,created_at desc);
 create index if not exists seller_listing_documents_seller_idx on public.seller_listing_documents(seller_id,created_at desc);
 
@@ -124,7 +125,7 @@ for update to authenticated using (public.is_staff()) with check (public.is_staf
 -- Dedicated private bucket; public listing media is deliberately untouched.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('seller-documents','seller-documents',false,10485760,array['application/pdf','image/jpeg','image/png'])
-on conflict(id) do nothing;
+on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
 drop policy if exists seller_documents_owner_upload on storage.objects;
 create policy seller_documents_owner_upload on storage.objects for insert to authenticated
@@ -318,6 +319,7 @@ begin
   end if;
   select * into d from public.seller_listing_documents where id=p_document_id for update;
   if d.id is null then raise exception 'Document not found'; end if;
+  if not d.is_current then raise exception 'This document has been superseded by a newer submission'; end if;
   select * into l from public.listings where id=d.listing_id for update;
   update public.seller_listing_documents
     set review_status=p_action,reviewer_id=auth.uid(),reviewer_note=nullif(btrim(p_note),''),reviewed_at=now()

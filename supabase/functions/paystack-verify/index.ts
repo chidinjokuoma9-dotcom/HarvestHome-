@@ -139,30 +139,36 @@ serve(async(req)=>{
           const days=service==='featured_14'?14:service==='featured_30'?30:7;
           if(!payment.listing_id)throw new Error('Featured payment is missing its listing reference');
           const {data:listing,error:listingError}=await serviceClient
-            .from('listings').select('id,seller_id,status')
+            .from('listings').select('id,seller_id,status,compliance_status')
             .eq('id',payment.listing_id).eq('seller_id',user.id).maybeSingle();
           if(listingError)throw listingError;
           if(!listing||listing.status==='deleted')throw new Error('Listing is not available for this Featured payment');
-          const plan='featured_'+days;
-          const {error:listingUpdateError}=await serviceClient.from('listings').update({
-            publication_plan:plan,publish_expires_at:null,status:'approved',updated_at:new Date().toISOString()
-          }).eq('id',listing.id).eq('seller_id',user.id);
-          if(listingUpdateError)throw listingUpdateError;
+          if(!['not_required','approved'].includes(String(listing.compliance_status||'not_required'))){
+            // Keep the verified payment intact. The compliance review RPC will
+            // activate this exact successful payment after all current evidence is approved.
+            activation={activated:false,pending_compliance:true,compliance_status:listing.compliance_status||'pending',reference:canonicalRef,service,days};
+          }else{
+            const plan='featured_'+days;
+            const {error:listingUpdateError}=await serviceClient.from('listings').update({
+              publication_plan:plan,publish_expires_at:null,status:'approved',updated_at:new Date().toISOString()
+            }).eq('id',listing.id).eq('seller_id',user.id);
+            if(listingUpdateError)throw listingUpdateError;
 
-          const endAt=new Date(Date.now()+days*24*60*60*1000).toISOString();
-          const {error:featuredError}=await serviceClient.from('featured_listings').upsert({
-            listing_id:listing.id,
-            starts_at:new Date().toISOString(),
-            ends_at:endAt,
-            created_by:user.id,
-            source_payment_id:payment.id,
-            activation_pending:false
-          },{onConflict:'listing_id'});
-          if(featuredError)throw featuredError;
+            const endAt=new Date(Date.now()+days*24*60*60*1000).toISOString();
+            const {error:featuredError}=await serviceClient.from('featured_listings').upsert({
+              listing_id:listing.id,
+              starts_at:new Date().toISOString(),
+              ends_at:endAt,
+              created_by:user.id,
+              source_payment_id:payment.id,
+              activation_pending:false
+            },{onConflict:'listing_id'});
+            if(featuredError)throw featuredError;
 
-          const {error:paymentUpdateError}=await serviceClient.from('payments').update({activated_at:new Date().toISOString()}).eq('id',payment.id);
-          if(paymentUpdateError)throw paymentUpdateError;
-          activation={activated:true,pending_approval:false,reference:canonicalRef,service,days,ends_at:endAt};
+            const {error:paymentUpdateError}=await serviceClient.from('payments').update({activated_at:new Date().toISOString()}).eq('id',payment.id);
+            if(paymentUpdateError)throw paymentUpdateError;
+            activation={activated:true,pending_approval:false,reference:canonicalRef,service,days,ends_at:endAt};
+          }
         }else if(service==='pro'){
           const end=new Date(Date.now()+30*24*60*60*1000).toISOString();
           const {data:existing,error:existingError}=await serviceClient.from('professional_seller_subscriptions')
@@ -250,13 +256,16 @@ serve(async(req)=>{
       const listingText=listingTitle?' for "'+listingTitle+'"':'';
       const isLifetimeListing=payment.service==='lifetime_listing';
       const isPartnerStore=payment.service==='partner_store_annual';
-      const message=isPartnerStore
+      const pendingCompliance=activation?.pending_compliance===true;
+      const message=pendingCompliance
+        ?'Your payment was verified successfully. This listing needs supporting-document review before publication and Featured activation. Your successful payment is safe and will be activated after HarvestHome approves the required documents. You do not need to pay again. Reference: '+transaction.reference+'.'
+        :isPartnerStore
         ?(activationError?'Your ₦15,000 Partner Store payment was successful, but activation needs attention. Please contact support@harvesthome.ng with reference '+transaction.reference+'.':'Your Partner Store annual subscription is active for 12 months. This covers listings displayed on your Partner Store only; your ordinary marketplace listing privileges and paid services are unchanged. Reference: '+transaction.reference+'.')
         :isLifetimeListing
-        ?(activationError?'Your Lifetime Listing payment was successful'+listingText+', but activation needs attention. Please contact support@harvesthome.ng with reference '+transaction.reference+'.':'Your listing'+listingText+' is now a Lifetime Listing. This was a one-time payment with no recurring renewal. Annual policy review applies. Reference: '+transaction.reference+'.')
+        ?(activation?.pending_compliance?'Your Lifetime Listing payment was successful, but required supporting-document review must finish before activation. Your payment is safe; no second payment is needed. Reference: '+transaction.reference+'.':activationError?'Your Lifetime Listing payment was successful'+listingText+', but activation needs attention. Please contact support@harvesthome.ng with reference '+transaction.reference+'.':'Your listing'+listingText+' is now a Lifetime Listing. This was a one-time payment with no recurring renewal. Annual policy review applies. Reference: '+transaction.reference+'.')
         :'Payment successful'+listingText+'. Amount: '+(transactionAmount/100)+' '+(transaction.currency||payment.currency||'NGN')+'. Reference: '+transaction.reference+'.';
       const {error:notificationError}=await serviceClient.from('notifications').insert({
-        user_id:payment.seller_id||payment.user_id,type:'payment_success',title:isPartnerStore&&!activationError?'Partner Store subscription activated':isLifetimeListing&&!activationError?'Lifetime Listing activated':'Payment successful',message,
+        user_id:payment.seller_id||payment.user_id,type:'payment_success',title:pendingCompliance?'Payment received — documents pending':isPartnerStore&&!activationError?'Partner Store subscription activated':isLifetimeListing&&!activationError?'Lifetime Listing activated':'Payment successful',message,
         listing_id:payment.listing_id||null
       });
       if(notificationError)console.warn('Payment notification failed',notificationError.message);

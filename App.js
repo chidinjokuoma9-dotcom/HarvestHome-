@@ -2628,13 +2628,14 @@ try{
  if(requiresCompliance&&complianceFiles.length){
   if(statusRoot){statusRoot.style.display="block";statusRoot.innerHTML='<div class="dashboard-callout"><b>Uploading private supporting documents…</b><p>Documents are not public. HarvestHome staff will review them before this listing can appear.</p></div>';}
   const documentType=String(d.compliance_document_type||"other");
+  const submissionBatchId=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():("batch-"+Date.now()+"-"+Math.random().toString(36).slice(2));
   for(const file of complianceFiles){
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
    const randomName=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"-"+safeName;
    const storagePath=authUser.id+"/"+row.id+"/"+randomName;
    const uploaded=await sb.storage.from("seller-documents").upload(storagePath,file,{contentType:file.type,upsert:false});
    if(uploaded.error)throw uploaded.error;
-   const meta=await sb.from("seller_listing_documents").insert({listing_id:row.id,seller_id:authUser.id,document_type:documentType,storage_path:storagePath,original_file_name:file.name,mime_type:file.type,file_size_bytes:file.size});
+   const meta=await sb.from("seller_listing_documents").insert({listing_id:row.id,seller_id:authUser.id,document_type:documentType,submission_batch_id:submissionBatchId,storage_path:storagePath,original_file_name:file.name,mime_type:file.type,file_size_bytes:file.size});
    if(meta.error)throw meta.error;
   }
  }

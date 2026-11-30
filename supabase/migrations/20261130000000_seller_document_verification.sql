@@ -45,6 +45,7 @@ create table if not exists public.seller_listing_documents (
   file_size_bytes bigint not null check (file_size_bytes > 0 and file_size_bytes <= 10485760),
   review_status text not null default 'pending'
     check (review_status in ('pending','approved','rejected','needs_more_info')),
+  is_current boolean not null default true,
   reviewer_id uuid references auth.users(id),
   reviewer_note text,
   reviewed_at timestamptz,
@@ -187,6 +188,7 @@ returns trigger language plpgsql security definer set search_path='public'
 as $$
 declare
   v_paid_activation boolean := coalesce(current_setting('app.harvesthome_paid_activation',true),'')='1';
+  v_compliance_submission boolean := coalesce(current_setting('app.harvesthome_compliance_submission',true),'')='1';
   v_free_renewal boolean;
 begin
   if new.status='approved' and new.compliance_status not in ('not_required','approved') then
@@ -203,13 +205,13 @@ begin
   if not public.is_staff() then
     if new.seller_id is distinct from old.seller_id
        or new.views is distinct from old.views
-       or new.compliance_status is distinct from old.compliance_status
-       or new.compliance_reviewed_at is distinct from old.compliance_reviewed_at
+       or (new.compliance_status is distinct from old.compliance_status and not v_compliance_submission)
+       or (new.compliance_reviewed_at is distinct from old.compliance_reviewed_at and not v_compliance_submission)
        or new.compliance_reviewed_by is distinct from old.compliance_reviewed_by
        or new.compliance_review_note is distinct from old.compliance_review_note
        or (new.status is distinct from old.status
          and not (old.seller_id=auth.uid() and new.status='deleted' and old.status is distinct from 'deleted')
-         and not v_paid_activation)
+         and not v_paid_activation and not v_compliance_submission)
        or (new.publication_plan is distinct from old.publication_plan and not v_paid_activation)
        or (new.lifetime_review_due_at is distinct from old.lifetime_review_due_at and not v_paid_activation)
        or (new.publish_expires_at is distinct from old.publish_expires_at and not (v_paid_activation or v_free_renewal)) then
@@ -219,6 +221,29 @@ begin
   return new;
 end;
 $$;
+
+-- Every new submission becomes the current evidence set. Older files remain
+-- private for audit but no longer block review of the replacement submission.
+create or replace function public.on_seller_listing_document_submitted()
+returns trigger language plpgsql security definer set search_path='public'
+as $
+begin
+  update public.seller_listing_documents
+    set is_current=false
+    where listing_id=new.listing_id and id<>new.id and is_current=true;
+  perform set_config('app.harvesthome_compliance_submission','1',true);
+  update public.listings
+    set compliance_status='pending',status='pending',publish_expires_at=null
+    where id=new.listing_id and seller_id=new.seller_id;
+  insert into public.seller_document_review_audit(document_id,listing_id,actor_id,action,note)
+    values(new.id,new.listing_id,new.seller_id,'submitted',null);
+  return new;
+end;
+$;
+drop trigger if exists trg_seller_listing_document_submitted on public.seller_listing_documents;
+create trigger trg_seller_listing_document_submitted
+after insert on public.seller_listing_documents
+for each row execute function public.on_seller_listing_document_submitted();
 
 -- Public listing policy: keep owner/staff access, but only expose approved,
 -- currently eligible listings whose compliance review is complete.
@@ -309,7 +334,7 @@ begin
       where id=l.id;
   else
     select exists(select 1 from public.seller_listing_documents x
-      where x.listing_id=l.id and x.review_status<>'approved') into v_all_approved;
+      where x.listing_id=l.id and x.is_current=true and x.review_status<>'approved') into v_all_approved;
     if not v_all_approved then
       update public.listings set compliance_status='approved',compliance_reviewed_at=now(),
         compliance_reviewed_by=auth.uid(),compliance_review_note=null

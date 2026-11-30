@@ -62,6 +62,6 @@ create table public.notifications(
 create table public.listing_views(id uuid primary key default gen_random_uuid(),listing_id uuid,viewer_id uuid);
 create table public.payments(
  id uuid primary key default gen_random_uuid(),listing_id uuid,seller_id uuid,user_id uuid,status text,
- currency text,service text,amount numeric,reference text,activated_at timestamptz
+ currency text,service text,amount numeric,reference text,activated_at timestamptz,created_at timestamptz default now()
 );
 alter table storage.objects enable row level security;

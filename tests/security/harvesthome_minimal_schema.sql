@@ -55,6 +55,12 @@ create table public.partner_store_subscriptions(
 create table public.listing_media(
  id uuid primary key default gen_random_uuid(),listing_id uuid,media_type text,storage_path text,created_at timestamptz default now()
 );
+create table public.featured_listings(
+ id uuid primary key default gen_random_uuid(),
+ listing_id uuid unique not null references public.listings(id),
+ starts_at timestamptz,ends_at timestamptz,created_by uuid,
+ source_payment_id uuid,activation_pending boolean default false
+);
 create table public.notifications(
  id uuid primary key default gen_random_uuid(),user_id uuid not null,type text not null,title text not null,
  message text not null,listing_id uuid,is_read boolean not null default false,created_at timestamptz not null default now()

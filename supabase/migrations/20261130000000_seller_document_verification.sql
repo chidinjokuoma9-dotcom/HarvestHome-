@@ -39,6 +39,7 @@ create table if not exists public.seller_listing_documents (
     'deed_of_assignment','survey_plan','vehicle_ownership','dealer_authority',
     'professional_licence','permit','other'
   )),
+  registration_reference text check (registration_reference is null or char_length(registration_reference)<=120),
   storage_path text not null unique,
   original_file_name text,
   mime_type text not null check (mime_type in ('application/pdf','image/jpeg','image/png')),
@@ -52,6 +53,7 @@ create table if not exists public.seller_listing_documents (
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.seller_listing_documents add column if not exists registration_reference text;
 alter table public.seller_listing_documents add column if not exists is_current boolean not null default true;
 alter table public.seller_listing_documents add column if not exists submission_batch_id uuid not null default gen_random_uuid();
 create index if not exists seller_listing_documents_listing_idx on public.seller_listing_documents(listing_id,created_at desc);

@@ -27,7 +27,7 @@ language sql immutable
 set search_path=''
 as $$
   select coalesce(btrim(p_category),'') in
-    ('Houses','Land','Commercial Property','Vehicles & Machinery','Equipment');
+    ('Houses','Land','Commercial Property','Vehicles & Machinery');
 $$;
 
 create table if not exists public.seller_listing_documents (
@@ -166,8 +166,7 @@ begin
     end if;
   elsif tg_op='UPDATE' then
     if new.category is distinct from old.category
-       and public.listing_requires_compliance_documents(new.category)
-       and old.compliance_status='not_required' then
+       and public.listing_requires_compliance_documents(new.category) then
       new.compliance_status := 'pending';
       new.status := 'pending';
       new.publish_expires_at := null;
@@ -206,6 +205,7 @@ begin
   if not public.is_staff() then
     if new.seller_id is distinct from old.seller_id
        or new.views is distinct from old.views
+       or new.category is distinct from old.category
        or (new.compliance_status is distinct from old.compliance_status and not v_compliance_submission)
        or (new.compliance_reviewed_at is distinct from old.compliance_reviewed_at and not v_compliance_submission)
        or new.compliance_reviewed_by is distinct from old.compliance_reviewed_by

@@ -5,6 +5,11 @@ insert into public.profiles(id,role) values
  ('11111111-1111-4111-8111-111111111111','Seller'),
  ('22222222-2222-4222-8222-222222222222','Admin');
 
+grant select on public.listings to authenticated;
+grant insert,select on public.seller_listing_documents to authenticated;
+grant usage on schema storage to authenticated;
+grant insert,select on storage.objects to authenticated;
+
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 insert into public.listings(id,seller_id,category,title,status,publication_plan)
 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','Houses','Test house','pending','free');
@@ -22,6 +27,10 @@ begin
  end;
 end $test$;
 
+set role authenticated;
+insert into storage.objects(bucket_id,name) values
+ ('seller-documents','11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/evidence.pdf'),
+ ('seller-documents','11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/title.pdf');
 insert into public.seller_listing_documents(
  id,listing_id,seller_id,document_type,submission_batch_id,storage_path,original_file_name,mime_type,file_size_bytes
 ) values(
@@ -39,6 +48,7 @@ insert into public.seller_listing_documents(
  '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/title.pdf',
  'title.pdf','application/pdf',2048
 );
+reset role;
 
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 select public.review_seller_listing_document('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','approved',null);

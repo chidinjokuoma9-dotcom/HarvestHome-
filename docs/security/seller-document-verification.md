@@ -68,3 +68,26 @@ A second read-only inventory confirmed that guarding only `approve_paid_listing(
 - Seller recommendation/referral/reward RPCs query approved listings; these are not direct publication paths but should not treat compliance-blocked listings as publicly eligible.
 
 The final migration must preserve the full bodies and current payment validation of these functions, not replace them with simplified versions. The database change is not safe to apply until these function definitions, the free-publication trigger, protected-field trigger, public RLS policy, partner-store RPC and frontend are updated and tested as one release.
+
+
+## Implementation progress on the isolated feature branch (30 November 2026)
+The feature branch now contains an initial implementation, not yet released to production:
+- Listing form presents category-specific evidence guidance and accepts PDF/JPEG/PNG files up to 10 MB each.
+- Evidence files are uploaded to a dedicated private `seller-documents` bucket path; the existing public `listing-media` bucket is not reused or modified.
+- Houses, Land, Commercial Property, and Vehicles & Machinery are configured for evidence review before publication. Equipment remains risk-based; Professional Skill Work, ordinary Farm Produce and ordinary product-like listings are not blanket-restricted.
+- Seller document metadata, current-submission tracking, staff review audit rows and listing fraud-report records are included in the migration.
+- Database publication guards cover free-listing auto-approval, protected listing updates, public listing RLS, partner-store SECURITY DEFINER retrieval, paid moderator approval and listing-view counting.
+- Admin/Moderator workspace includes a private document queue, short-lived signed preview links, approve/reject/request-information actions, and an open fraud-report queue.
+- Public listing cards include a report-listing action. Fraud reports are authenticated and reporter identity is not exposed through seller-facing policies.
+- The existing Paystack records and payment-validation code have not been modified. The compliance gate is separate from payment status.
+- GitHub Actions `node --check App.js` and `node --check Config.js` passed on the implementation commit.
+
+## Remaining before production release
+1. Validate the SQL migration against a staging database with the actual HarvestHome schema. No Supabase development branch currently exists; do not create one without checking possible cost.
+2. Review all database trigger ordering and RLS/storage policy behavior against real Supabase Postgres, including direct REST attempts to bypass the browser.
+3. Run end-to-end tests for first submission, document replacement after rejection/request-more-info, multi-file submissions, seller/staff isolation, signed preview expiry, fraud-report duplicate handling, public listing access and partner-store access.
+4. Verify payment-related regression paths (Featured, Lifetime, successful-but-not-yet-published payments), free 48-hour publication/renewal, sold/price editing, partner subscriptions, chat/calls, newsroom and current inventory.
+5. Review retention, deletion and privacy language with Nigerian counsel and in light of the user's pending NDPA response. Do not claim that HarvestHome verifies legal title conclusively.
+6. Only after the above tests pass, apply the migration and merge to the production deployment branch in a controlled order.
+
+**Release status: not merged; no production database or website changes have been made.**

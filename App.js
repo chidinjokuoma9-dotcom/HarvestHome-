@@ -439,8 +439,9 @@ async function reviewFraudReport(id,status){
  if(!sb||!authUser||!["Admin","Moderator"].includes(user()?.role))return;
  const note=prompt("Add a private moderation note (optional):")||"";
  try{
-  const {error}=await sb.from("listing_fraud_reports").update({status,staff_notes:note,reviewed_by:authUser.id,reviewed_at:new Date().toISOString()}).eq("id",id);
-  if(error)throw error;await syncComplianceQueue();render();toast("Fraud report updated.");
+  const {data,error}=await sb.rpc("review_listing_fraud_report",{p_report_id:id,p_status:status,p_staff_note:note||null});
+  if(error)throw error;if(!data?.success)throw new Error("Fraud report review was not saved.");
+  await syncComplianceQueue();render();toast("Fraud report updated.");
  }catch(e){toast(e.message||"Report update failed.",true)}
 }
 async function syncSellerPerformance(){

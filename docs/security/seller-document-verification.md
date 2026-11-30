@@ -1,44 +1,59 @@
-# HarvestHome seller document verification — implementation specification
+# HarvestHome seller document verification and anti-fraud — implementation specification
 
-Status: preparation only. This document does not change production code, database schema, storage, or the deployed website.
+Status: implementation design on an isolated feature branch. Production application, database schema, Storage and deployment remain unchanged.
 
 ## Goals
-Add a risk-based seller-document review flow without changing existing listing publication, Paystack, partner-store subscriptions, seller badge verification, chat/calling, newsroom, SEO, or current listing-media storage.
+Add a risk-based seller-document review and fraud-reporting flow without changing existing listing publication, Paystack, partner-store subscriptions, seller badge verification, chat/calling, newsroom, SEO, or current listing-media storage.
 
 ## Category policy (Nigeria-first; legal review required before enforcement)
-- Houses / Land / Commercial Property: request evidence that the seller owns the asset or is authorised to advertise it (for example title/ownership evidence, deed, survey or written authority as relevant). Do not imply one document proves title conclusively.
-- Vehicles & Machinery: request vehicle/equipment ownership or dealer/agency authority evidence when risk warrants it.
+- Houses / Land / Commercial Property: request evidence that the seller owns the asset or is authorised to advertise it (for example title/ownership evidence, deed, survey or written authority as relevant). No single uploaded document should be represented as conclusive proof of title.
+- Vehicles & Machinery: request ownership or dealer/agency authority evidence when risk warrants it.
 - Equipment: request ownership or authority evidence for high-value equipment; apply sector-specific business documents only where legally applicable.
 - Farm Produce / ordinary Products: no blanket CAC or SCUML requirement for individual sellers. Apply targeted checks for suspicious, regulated, counterfeit, stolen, unsafe or prohibited goods.
 - Agricultural Services: request licences/certificates only for regulated activities.
-- Professional Skills: open to individuals; professional licences only for regulated professions.
+- Professional Skill Work: remains open to individuals; professional licences only for regulated professions.
 - CAC: request for registered-company sellers where applicable; do not make it a universal prerequisite for individuals.
-- SCUML: request only where the seller's actual activity falls within the applicable DNFBP/designated categories and current rules. It is not a universal business certificate and must not be represented as one.
+- SCUML: request only where the seller's actual activity falls within the applicable DNFBP/designated categories and current rules. It is not a universal business certificate and must not be represented as one. SCUML registration is free.
+
+## Verified production integration findings (read-only inspection)
+1. The database trigger `trg_set_free_listing_publication` runs BEFORE INSERT and BEFORE UPDATE on `public.listings`. Its function `public.set_free_listing_publication()` sets every free-plan INSERT to `status='approved'` and assigns a 48-hour expiry if none is supplied. It also auto-approves a transition from a non-free plan to a free plan. This is the critical publication bypass that a frontend-only upload form cannot solve.
+2. The existing `public.prevent_listing_protected_change()` trigger protects status, publication plan and expiry fields. It has a special paid-activation setting and a narrow free-renewal path. A compliance implementation must preserve these semantics and add a separate protection path; it must not simply disable this trigger.
+3. The public `listings_public_approved` SELECT policy allows approved live listings, sellers' own listings and staff. Its public branch currently has no independent compliance predicate.
+4. `public.is_staff()` is a SECURITY DEFINER SQL helper that checks `profiles.role IN ('Admin','Moderator')`. Existing staff-only RPCs also use this role check. New review RPCs must use this trusted database role source, never browser metadata.
+5. `public.get_active_partner_store_listings(text)` is SECURITY DEFINER and reads listings directly. RLS alone will not protect partner storefront results from a future compliance state; this RPC must apply the same public compliance filter.
+6. Other SECURITY DEFINER functions read or change listing rows for payment activation, rewards, recommendations, view counts and lifetime moderation. These must be inventoried and individually assessed. Payment activation must never make a compliance-blocked listing public, but successful payment records and entitlements must not be lost.
+7. Existing `listing_moderation_logs` records staff moderation actions; it is not a user-submitted fraud-report intake table. Existing report tables found are for seller reviews and newsroom comments. A dedicated listing fraud-report table/workflow is therefore required unless a later schema inspection finds a suitable existing general report table.
+8. Existing public `listing-media` is used for listing images/video and must remain public. Existing paid seller verification tables concern the seller badge and must not be repurposed for property/title document checks.
 
 ## Required technical design
-1. Add a separate compliance state to listings: `not_required`, `required`, `pending`, `approved`, `rejected`, `needs_more_info`. Keep it separate from the existing listing `status`, publication plan, and payment state.
-2. Backfill all existing listings to `not_required` so existing public listings remain visible and current paid/free listing behavior is preserved.
-3. Determine required checks server-side from category and risk policy. Never trust a browser-supplied compliance state.
-4. Create a dedicated private Storage bucket (e.g. `seller-documents`) with strict size/MIME allowlists. Never put sensitive documents in public `listing-media`.
-5. Add a document metadata table with listing ID, seller ID, document type, private storage path, submitted timestamp, review state, reviewer ID, reviewer note and reviewed timestamp. Do not store public URLs or document contents in public tables.
-6. RLS: seller may insert/read only their own document metadata and upload only within their own UID/listing path; seller cannot approve, reject, change reviewer fields, or read another seller's documents. Only authorised Admin/Moderator can review. Staff access should be explicit and verified against the existing staff authorization helper after its exact implementation is confirmed.
-7. Public listing reads must exclude listings whose compliance state is required/pending/rejected/needs_more_info. Seller and staff access to their own/unpublished listings must remain possible.
-8. Approval/rejection must be performed through a server-side, staff-authorized function that records an audit trail. A seller must never be able to change compliance state directly.
-9. Listing submission UI must explain the exact document(s) needed for the chosen category, allow private uploads, and show status and review feedback. Do not require documents for categories that do not need them.
-10. Admin/Moderator dashboard needs a private review queue, secure document preview/download via short-lived signed URLs, approve/reject/request-more-info actions, reviewer notes and audit history.
-11. Fraud reporting and moderation should reuse the existing reports/moderation facilities where suitable; do not create duplicate report systems without checking current schema.
-12. Add retention/deletion rules, privacy notice and user-facing fraud reporting/contact route. Minimise collection and restrict staff access. Align retention and lawful disclosure with NDPA and obtain Nigerian legal review.
+1. Add a separate listing compliance state: `not_required`, `required`, `pending`, `approved`, `rejected`, `needs_more_info`. Keep it separate from listing `status`, publication plan, partner-store subscription and payment state.
+2. Backfill all existing listings to `not_required` so existing public listings remain visible. Do not silently require documents for old listings during rollout.
+3. Determine required checks server-side from category and risk policy. Never trust a browser-supplied compliance state. The initial policy should be conservative and reviewed by Nigerian counsel before mandatory enforcement.
+4. Change the free-publication trigger in an additive, reviewed migration so it can retain the existing 48-hour free-listing behaviour for `not_required` categories, but cannot set a required/pending/rejected/needs-more-info listing to publicly approved. The update path from non-free to free must enforce the same rule. Preserve valid paid activation and existing publication expiry rules.
+5. Create a dedicated private Storage bucket (e.g. `seller-documents`) with strict size and MIME allowlists. Use randomised object names under `<auth.uid()>/<listing_id>/...`; verify the listing belongs to the uploader. Do not put sensitive documents in `listing-media`.
+6. Add document metadata with listing ID, seller ID, document type, private storage path, submitted timestamp, review state, reviewer ID, reviewer note and reviewed timestamp. Do not store public URLs or document contents in public tables.
+7. RLS: sellers can submit/read only their own metadata and upload only into their own UID/listing path. Sellers cannot change review state, reviewer fields or another seller's records. Only authorised Admin/Moderator can review. Use private bucket policies and short-lived signed URLs for review.
+8. Add staff-authorized server-side review actions for approve, reject and request-more-information, with mandatory reason/note where appropriate, immutable audit history and seller notifications. Review must not change payment status.
+9. Update the listing creation UI to show category-specific requirements before submission, upload evidence privately, and show status/feedback. For a required category, keep the listing non-public while review is pending. Do not require documents for categories that do not need them.
+10. Admin/Moderator dashboard: private review queue, secure document preview/download, seller/listing context, approve/reject/request-more-info actions, notes and audit history.
+11. Update every public listing retrieval route, including RLS policies, SECURITY DEFINER partner-store RPCs and any other public RPC/search functions discovered in the final inventory. A database compliance gate must be consistent across marketplace, search, direct listing lookup and partner storefront.
+12. Add a dedicated user-submitted listing fraud-report workflow (report reason, optional details/evidence, status, staff notes, timestamps), rate limiting/duplicate handling, Admin/Moderator queue and notifications. Keep reporter identity private from the reported seller except where legally necessary.
+13. Add retention/deletion rules, privacy notice and a user-facing fraud reporting/contact route. Minimise collection, restrict staff access and align retention and lawful disclosure with NDPA. Obtain Nigerian legal review before mandatory document collection and before publishing law-enforcement disclosure language.
 
-## Rollout safety
+## Rollout and test safety
 - Additive migration only; no destructive changes or broad policy replacement.
 - Never repurpose or make private the existing public listing-media bucket.
-- Preserve Paystack RPCs, partner-store subscription rules, seller verification badge/payment flow, current free 48-hour publication, lifetime listings, sold flag, price editing, chat/calls, newsroom and SEO.
-- Test direct REST/API bypass, anonymous listing visibility, seller-to-seller isolation, staff-only review, invalid file types/sizes, rejected and resubmitted documents, existing listing visibility, partner store visibility and payment flows.
+- Preserve Paystack RPCs and successful payment records, partner-store subscription rules, seller badge verification/payment flow, current free 48-hour publication for categories not requiring checks, Lifetime Listings, sold flag, price editing, chat/calls, newsroom and SEO.
+- Test direct REST/API bypass (including direct INSERT and UPDATE), anonymous listing visibility, partner storefront RPC visibility, seller-to-seller document isolation, staff-only review, invalid file types/sizes, rejected and resubmitted documents, legacy listing visibility, partner subscription visibility, free renewal, featured activation, Lifetime activation and moderation removal.
+- Test all public retrieval routes; RLS by itself is insufficient where SECURITY DEFINER functions expose listing rows.
 - Deploy only after database, UI and policy tests pass together. Because GitHub deploys automatically to Cloudflare, do not merge to the deployment branch until explicit final go-ahead.
 
-## Known integration facts confirmed during read-only inspection
-- Listing creation currently creates a pending row, uploads media to public `listing-media`, then marks a free listing approved for 48 hours.
-- Public listing reads and partner storefront logic use existing listing status/publication fields.
-- Existing seller verification request tables are for the paid seller badge flow and must not be repurposed.
-- Existing listing moderation logs are available for moderation history.
-- Existing storage buckets include public `listing-media`; sensitive verification files therefore need a separate private bucket.
+## Remaining implementation sequence
+1. Inventory all listing publication and public-read paths, including frontend fetches, views, RPCs and SECURITY DEFINER functions.
+2. Design and review the additive schema and trigger/RPC migration without applying it to production.
+3. Implement private upload and seller status UI.
+4. Implement staff review queue, signed document access and audit/notification flow.
+5. Implement fraud report intake and staff workflow.
+6. Run static checks and a dedicated staging/test project if available; verify the full regression matrix.
+7. Present the complete branch/PR and test evidence for approval before any merge or production migration.
+

@@ -42,8 +42,9 @@ Deno.serve(async (req: Request) => {
       const firstName = String(input.first_name||"").trim().slice(0,80);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length>254) return json({error:"Enter a valid email address."},400);
       if (input.consent !== true) return json({error:"Please confirm that you want to receive the HarvestHome newsletter."},400);
-      const {data:existing} = await admin.from("newsletter_subscribers").select("id,status").ilike("email",email).maybeSingle();
+      const {data:existing} = await admin.from("newsletter_subscribers").select("id,status,updated_at").eq("email",email).maybeSingle();
       if (existing?.status === "subscribed") return json({ok:true,message:"This email is already subscribed."});
+      if (existing?.status === "pending" && Date.now()-new Date(existing.updated_at).getTime()<60000) return json({ok:true,message:"A confirmation email was recently requested. Please check your inbox before requesting another."});
       const confirmToken=token(), unsubToken=existing?.id ? null : token();
       const row:any={email,first_name:firstName,status:"pending",consented_at:new Date().toISOString(),confirmed_at:null,unsubscribed_at:null,confirm_token_hash:await hash(confirmToken),confirm_token_expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),updated_at:new Date().toISOString()};
       if (unsubToken) row.unsubscribe_token_hash=await hash(unsubToken);
@@ -86,12 +87,21 @@ Deno.serve(async (req: Request) => {
       if(error) throw new Error("Could not load confirmed subscribers.");
       if(!rows?.length) return json({error:"There are no confirmed subscribers yet."},400);
       let sent=0,failed=0;
-      for(const row of rows){
+      const messages = rows.map(row => {
         const unsubscribeUrl=SITE+"/newsletter.html?unsubscribe="+encodeURIComponent(String(row.unsubscribe_token_hash||""));
-        const safeBody=esc(body).replace(/\n/g,"<br>");
+        const safeBody=esc(body).replace(/\\n/g,"<br>");
         const html='<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#203329;line-height:1.65"><div style="background:#176b3b;padding:20px;color:white"><strong>HarvestHome Daily Brief</strong></div><main style="padding:22px"><h1 style="font-size:24px">'+esc(subject)+'</h1><p>'+safeBody+'</p><hr><p style="font-size:13px;color:#68766c">You are receiving this because you subscribed to HarvestHome Daily Brief.</p><p style="font-size:13px"><a href="'+unsubscribeUrl+'">Unsubscribe</a> · <a href="'+SITE+'">HarvestHome</a></p></main></div>';
-        try{await sendEmail(row.email,subject,html,body+"\n\nUnsubscribe: "+unsubscribeUrl);sent++;}catch(e){failed++;console.error("newsletter send failed for one recipient",String(e));}
-        await new Promise(r=>setTimeout(r,550));
+        return {from:FROM_EMAIL,to:[row.email],subject,html,text:body+"\\n\\nUnsubscribe: "+unsubscribeUrl};
+      });
+      for(let i=0;i<messages.length;i+=100){
+        const chunk=messages.slice(i,i+100);
+        try{
+          const response=await fetch("https://api.resend.com/emails/batch",{method:"POST",headers:{Authorization:"Bearer "+RESEND_KEY,"Content-Type":"application/json","Idempotency-Key":"harvesthome-newsletter-"+crypto.randomUUID()},body:JSON.stringify(chunk)});
+          if(!response.ok){failed+=chunk.length;console.error("newsletter batch rejected",response.status);continue;}
+          const result=await response.json();
+          const count=Array.isArray(result.data)?result.data.length:chunk.length;
+          sent+=Math.min(count,chunk.length);failed+=Math.max(0,chunk.length-count);
+        }catch(e){failed+=chunk.length;console.error("newsletter batch failed",String(e));}
       }
       await admin.from("newsletter_send_log").insert({subject,body_text:body,recipient_count:rows.length,sent_count:sent,failed_count:failed,sent_by:user.id});
       return json({ok:true,recipient_count:rows.length,sent_count:sent,failed_count:failed,message:"Newsletter send completed. Review the counts before sending another edition."});

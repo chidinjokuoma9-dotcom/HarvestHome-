@@ -57,11 +57,18 @@ end $$;
 select public.submit_listing_fraud_report(
  'cccccccc-cccc-4ccc-8ccc-cccccccccccc','fake_or_misleading','Smoke test report'
 );
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+update public.listing_fraud_reports set status='investigating',staff_notes='Smoke test staff note',
+ reviewed_by='22222222-2222-4222-8222-222222222222',reviewed_at=now()
+ where listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 do $$
 begin
  if not exists(select 1 from public.listing_fraud_reports where listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
    and reason='fake_or_misleading' and status='open') then
    raise exception 'Fraud report submission failed';
+ end if;
+ if not exists(select 1 from public.listing_fraud_report_audit a join public.listing_fraud_reports r on r.id=a.report_id where r.listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc' and a.new_status='investigating') then
+   raise exception 'Fraud report audit trail failed';
  end if;
  if not exists(select 1 from storage.buckets where id='seller-documents' and public=false
    and file_size_limit=10485760) then

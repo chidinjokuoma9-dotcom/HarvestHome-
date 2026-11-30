@@ -12,10 +12,19 @@ alter table public.listings
   add column if not exists compliance_reviewed_by uuid references auth.users(id),
   add column if not exists compliance_review_note text;
 
-alter table public.listings
-  add constraint listings_compliance_status_check
-  check (compliance_status in ('not_required','required','pending','approved','rejected','needs_more_info'))
-  not valid;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.listings'::regclass
+      and conname = 'listings_compliance_status_check'
+  ) then
+    alter table public.listings
+      add constraint listings_compliance_status_check
+      check (compliance_status in ('not_required','required','pending','approved','rejected','needs_more_info'))
+      not valid;
+  end if;
+end $;
 
 alter table public.listings validate constraint listings_compliance_status_check;
 
@@ -157,9 +166,41 @@ on storage.objects for insert to authenticated
 with check (
   bucket_id = 'seller-documents'
   and (storage.foldername(name))[1] = auth.uid()::text
+  and coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+  and (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+);
+
+drop policy if exists seller_documents_owner_or_staff_read on storage.objects;
+create policy seller_documents_owner_or_staff_read
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'seller-documents'
+  and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or public.is_staff()
+  )
+);
+
+-- Storage object names must use: <seller-uuid>/<listing-uuid>/<random-file-name>.
+-- Compare the listing UUID as text after validating its shape; never cast an
+-- untrusted path segment directly to uuid (malformed paths would raise errors).
+-- No seller UPDATE/DELETE policies: replace files by submitting a new document.
+-- Staff review and signed-URL access should be exposed through narrowly scoped RPCs.
+-- The application migration must additionally:
+-- 1. replace set_free_listing_publication() so document-required categories remain pending;
+-- 2. guard all status='approved' transitions, including approve_paid_listing();
+-- 3. add compliance_status='approved' OR 'not_required' to public listings RLS;
+-- 4. add the same predicate to get_active_partner_store_listings(text);
+-- 5. add staff review RPCs with mandatory notes and audit writes;
+-- 6. add seller notifications and frontend upload/review/report screens.
+-- Those changes are deliberately omitted until the full existing RPC/trigger bodies
+-- and UI flows can be modified and tested together.
+
+commit;
+
   and exists (
     select 1 from public.listings l
-    where l.id = ((storage.foldername(name))[2])::uuid
+    where l.id::text = (storage.foldername(name))[2]
       and l.seller_id = auth.uid()
   )
 );

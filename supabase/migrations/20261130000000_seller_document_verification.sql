@@ -226,7 +226,7 @@ $$;
 -- private for audit but no longer block review of the replacement submission.
 create or replace function public.on_seller_listing_document_submitted()
 returns trigger language plpgsql security definer set search_path='public'
-as $
+as $function$
 begin
   update public.seller_listing_documents
     set is_current=false
@@ -239,7 +239,7 @@ begin
     values(new.id,new.listing_id,new.seller_id,'submitted',null);
   return new;
 end;
-$;
+$function$;
 drop trigger if exists trg_seller_listing_document_submitted on public.seller_listing_documents;
 create trigger trg_seller_listing_document_submitted
 after insert on public.seller_listing_documents

@@ -1,0 +1,74 @@
+insert into auth.users(id) values
+ ('11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222');
+insert into public.profiles(id,role) values
+ ('11111111-1111-4111-8111-111111111111','Seller'),
+ ('22222222-2222-4222-8222-222222222222','Admin');
+
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+insert into public.listings(id,seller_id,category,title,status,publication_plan)
+values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','Houses','Test house','pending','free');
+do $$
+begin
+ if not exists(select 1 from public.listings where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+   and status='pending' and compliance_status='pending' and publish_expires_at is null) then
+   raise exception 'Required-category free listing did not remain pending';
+ end if;
+ begin
+   update public.listings set status='approved' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+   raise exception 'Publication guard failed to block unresolved listing';
+ exception when others then
+   if sqlerrm='Publication guard failed to block unresolved listing' then raise; end if;
+ end;
+end $$;
+
+insert into public.seller_listing_documents(
+ id,listing_id,seller_id,document_type,storage_path,original_file_name,mime_type,file_size_bytes
+) values(
+ 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+ '11111111-1111-4111-8111-111111111111',
+ 'ownership',
+ '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/evidence.pdf',
+ 'evidence.pdf','application/pdf',1024
+);
+
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+select public.review_seller_listing_document('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','approved',null);
+do $$
+begin
+ if not exists(select 1 from public.listings where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+   and status='approved' and compliance_status='approved' and publish_expires_at is not null) then
+   raise exception 'Approved evidence did not release free listing';
+ end if;
+end $$;
+
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+insert into public.listings(id,seller_id,category,title,status,publication_plan)
+values('cccccccc-cccc-4ccc-8ccc-cccccccccccc','11111111-1111-4111-8111-111111111111','Farm Produce','Test produce','pending','free');
+do $$
+begin
+ if not exists(select 1 from public.listings where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+   and status='approved' and compliance_status='not_required' and publish_expires_at>now()) then
+   raise exception 'Non-required category lost normal free publication behaviour';
+ end if;
+end $$;
+
+select public.submit_listing_fraud_report(
+ 'cccccccc-cccc-4ccc-8ccc-cccccccccccc','fake_or_misleading','Smoke test report'
+);
+do $$
+begin
+ if not exists(select 1 from public.listing_fraud_reports where listing_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+   and reason='fake_or_misleading' and status='open') then
+   raise exception 'Fraud report submission failed';
+ end if;
+ if not exists(select 1 from storage.buckets where id='seller-documents' and public=false
+   and file_size_limit=10485760) then
+   raise exception 'Private document bucket configuration failed';
+ end if;
+ if not exists(select 1 from pg_policies where schemaname='public' and tablename='listings'
+   and policyname='listings_public_approved' and qual ilike '%compliance_status%') then
+   raise exception 'Public listings policy does not contain compliance gate';
+ end if;
+end $$;

@@ -126,6 +126,32 @@ begin
  end if;
 end $test$;
 
+-- Moderator approval accepts both current and historical successful price points.
+insert into public.listings(id,seller_id,category,title,status,publication_plan)
+values('12121212-1212-4121-8121-121212121212','11111111-1111-4111-8111-111111111111',
+ 'Farm Produce','Current-price paid test','pending','featured_14'),
+('13131313-1313-4131-8131-131313131313','11111111-1111-4111-8111-111111111111',
+ 'Farm Produce','Historical-price paid test','pending','featured_30');
+insert into public.payments(id,listing_id,seller_id,user_id,status,currency,service,amount,reference)
+values('14141414-1414-4141-8141-141414141414','12121212-1212-4121-8121-121212121212',
+ '11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111',
+ 'success','NGN','featured_14',215000,'SMOKE-APPROVE-CURRENT'),
+('15151515-1515-4151-8151-151515151515','13131313-1313-4131-8131-131313131313',
+ '11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111',
+ 'success','NGN','featured_30',800000,'SMOKE-APPROVE-LEGACY');
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+select public.approve_paid_listing('12121212-1212-4121-8121-121212121212');
+select public.approve_paid_listing('13131313-1313-4131-8131-131313131313');
+do $test$
+begin
+ if not exists(select 1 from public.listings where id='12121212-1212-4121-8121-121212121212' and status='approved') then
+  raise exception 'Moderator approval rejected current Featured amount';
+ end if;
+ if not exists(select 1 from public.listings where id='13131313-1313-4131-8131-131313131313' and status='approved') then
+  raise exception 'Moderator approval rejected historical Featured amount';
+ end if;
+end $test$;
+
 select public.submit_listing_fraud_report(
  'cccccccc-cccc-4ccc-8ccc-cccccccccccc','fake_or_misleading','Smoke test report'
 );

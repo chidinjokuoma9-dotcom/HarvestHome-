@@ -379,7 +379,7 @@ async function reviewVerification(requestId,decision){
       await createNotification(data.user_id,'verification','Seller verification '+(data.status==='approved'?'approved':'not approved'),
         data.status==='approved'?'Your Seller Verification has been approved. Your profile now shows a Verified Seller badge.':('Your Seller Verification request was not approved.'+(note?' Reviewer note: '+note:'')));
     }
-    await syncVerificationRequests();await syncListings();render();
+    await syncVerificationRequests();await syncComplianceQueue();await syncListings();render();
     toast(data.status==='approved'?'Seller verified successfully.':'Seller verification rejected.');
   }catch(e){toast(e.message||'Seller verification review failed.',true)}
 }
@@ -388,7 +388,7 @@ async function reportListing(id){
  const reason=prompt("Why are you reporting this listing? Enter one: suspected_scam, fake_or_misleading, stolen_property, counterfeit_goods, prohibited_item, false_ownership_claim, impersonation, other");
  if(!reason)return;
  const allowed=["suspected_scam","fake_or_misleading","stolen_property","counterfeit_goods","prohibited_item","false_ownership_claim","impersonation","other"];
- const normalized=String(reason).trim().toLowerCase().replace(/[\\s-]+/g,"_");
+ const normalized=String(reason).trim().toLowerCase().replace(/[\s-]+/g,"_");
  if(!allowed.includes(normalized)){toast("Please enter one of the listed report reasons.",true);return}
  const details=prompt("Add any helpful details (optional, max 2,000 characters).")||"";
  try{

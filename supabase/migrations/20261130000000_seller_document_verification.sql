@@ -358,6 +358,85 @@ $$;
 revoke all on function public.review_seller_listing_document(uuid,text,text) from public,anon;
 grant execute on function public.review_seller_listing_document(uuid,text,text) to authenticated;
 
+-- Paid approval keeps the original payment checks and now reports the compliance
+-- gate explicitly so a successful payment is never mistaken for document approval.
+create or replace function public.approve_paid_listing(p_listing_id uuid)
+returns jsonb language plpgsql security definer set search_path='public'
+as $
+declare
+  v_seller_id uuid;
+  v_title text;
+  v_plan text;
+  v_compliance text;
+  v_payment_found boolean := false;
+begin
+  if auth.uid() is null or not exists(
+    select 1 from public.profiles p where p.id=auth.uid() and p.role in ('Admin','Moderator')
+  ) then raise exception 'Not allowed'; end if;
+
+  select seller_id,title,coalesce(publication_plan,'legacy_paid'),coalesce(compliance_status,'not_required')
+    into v_seller_id,v_title,v_plan,v_compliance
+  from public.listings where id=p_listing_id and status<>'deleted' for update;
+  if v_seller_id is null then raise exception 'Listing not found or deleted'; end if;
+
+  if v_compliance not in ('not_required','approved') then
+    return jsonb_build_object('approved',false,'payment_found',false,'compliance_required',true,
+      'compliance_status',v_compliance,'publication_plan',v_plan,'listing_id',p_listing_id,'title',v_title);
+  end if;
+
+  if v_plan<>'free' then
+    select exists(
+      select 1 from public.payments p
+      where p.listing_id=p_listing_id and p.seller_id=v_seller_id and p.user_id=v_seller_id
+        and p.status='success' and upper(coalesce(p.currency,'NGN'))='NGN'
+        and (
+          (v_plan='featured_7' and p.service='featured_7' and p.amount=200000)
+          or (v_plan='featured_14' and p.service='featured_14' and p.amount=400000)
+          or (v_plan='featured_30' and p.service='featured_30' and p.amount=800000)
+          or (v_plan='legacy_paid' and (
+            (p.service='featured' and p.amount=200000)
+            or (p.service='featured_7' and p.amount=200000)
+            or (p.service='featured_14' and p.amount=400000)
+            or (p.service='featured_30' and p.amount=800000)
+          ))
+        )
+    ) into v_payment_found;
+    if not v_payment_found then
+      return jsonb_build_object('approved',false,'payment_found',false,'publication_plan',v_plan,
+        'listing_id',p_listing_id,'title',v_title);
+    end if;
+  end if;
+
+  update public.listings set status='approved',
+    publish_expires_at=case when v_plan='free' then coalesce(publish_expires_at,now()+interval '48 hours') else null end,
+    updated_at=now()
+  where id=p_listing_id;
+  return jsonb_build_object('approved',true,'payment_found',v_payment_found,
+    'publication_plan',v_plan,'listing_id',p_listing_id,'title',v_title);
+end;
+$;
+
+-- Do not count a view on an item that is not eligible for public display.
+create or replace function public.record_listing_view(p_listing_id uuid)
+returns integer language plpgsql security definer set search_path='public'
+as $
+declare v_views integer;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in'; end if;
+  if not exists(select 1 from public.listings where id=p_listing_id and status='approved'
+    and compliance_status in ('not_required','approved')) then return 0; end if;
+  if exists(select 1 from public.listings where id=p_listing_id and seller_id=auth.uid()) then
+    select coalesce(views,0) into v_views from public.listings where id=p_listing_id;
+    return coalesce(v_views,0);
+  end if;
+  insert into public.listing_views(listing_id,viewer_id) values(p_listing_id,auth.uid());
+  update public.listings set views=coalesce(views,0)+1
+    where id=p_listing_id and status='approved' and compliance_status in ('not_required','approved')
+    returning views into v_views;
+  return coalesce(v_views,0);
+end;
+$;
+
 create or replace function public.submit_listing_fraud_report(
   p_listing_id uuid,p_reason text,p_details text default null
 )

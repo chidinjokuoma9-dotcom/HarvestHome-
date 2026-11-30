@@ -1,0 +1,20 @@
+name: HarvestHome seller safety checks
+on:
+  push:
+    branches:
+      - feature/seller-document-verification
+  pull_request:
+    branches:
+      - main
+jobs:
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check App.js syntax
+        run: node --check App.js
+      - name: Check configuration syntax
+        run: node --check Config.js

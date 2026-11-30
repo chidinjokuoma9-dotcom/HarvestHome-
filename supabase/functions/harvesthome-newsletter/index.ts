@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
       if(consumeError) console.error("newsletter unsubscribe token consumption failed",consumeError.message);
       return json({ok:true,message:"You have been unsubscribed from HarvestHome Daily Brief."});
     }
-    if (action === "admin_list" || action === "admin_send") {
+    if (action === "admin_list" || action === "admin_send" || action === "admin_unsubscribe") {
       const user=await staffUser(req);
       if(action==="admin_list"){
         const {data:rows,error}=await admin.from("newsletter_subscribers").select("id,email,first_name,status,created_at,confirmed_at,unsubscribed_at").order("created_at",{ascending:false}).limit(1000);
@@ -111,7 +111,7 @@ Deno.serve(async (req: Request) => {
       let sent=0,failed=0;
       const messages = rows.map((row,index) => {
         const unsubscribeUrl=SITE+"/newsletter.html?unsubscribe="+encodeURIComponent(rawTokens[index]);
-        const safeBody=esc(body).replace(/\\n/g,"<br>");
+        const safeBody=esc(body).replace(/(https:\/\/harvesthome\.ng\/news-story\/[a-z0-9-]+)/gi, '<a href="$1" style="color:#176b3b;text-decoration:underline">Read the full story on HarvestHome</a>').replace(/\r?\n/g,"<br>");
         const html='<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#203329;line-height:1.65"><div style="background:#176b3b;padding:20px;color:white"><strong>HarvestHome Daily Brief</strong></div><main style="padding:22px"><h1 style="font-size:24px">'+esc(subject)+'</h1><p>'+safeBody+'</p><hr><p style="font-size:13px;color:#68766c">You are receiving this because you subscribed to HarvestHome Daily Brief.</p><p style="font-size:13px"><a href="'+unsubscribeUrl+'">Unsubscribe</a> · <a href="'+SITE+'">HarvestHome</a></p></main></div>';
         return {from:FROM_EMAIL,to:[row.email],subject,html,text:body+"\\n\\nUnsubscribe: "+unsubscribeUrl};
       });

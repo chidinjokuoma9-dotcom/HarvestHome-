@@ -177,7 +177,7 @@ async function loadPublishedNewsStory(config, slug) {
   const params = new URLSearchParams({
     slug: "eq." + slug,
     status: "eq.published",
-    select: "title,slug,category,author_name,excerpt,content,featured_image_url,source_name,source_url,published_at,status",
+    select: "title,slug,category,author_name,excerpt,content,featured_image_url,source_name,source_url,published_at,updated_at,status",
     limit: "1"
   });
   const response = await fetch(config.supabaseUrl + "/rest/v1/news_articles?" + params.toString(), {
@@ -211,9 +211,23 @@ function renderNewsStoryHtml(story, canonical) {
   const category = String(story.category || "News").trim();
   const image = safeNewsUrl(story.featured_image_url);
   const sourceUrl = safeNewsUrl(story.source_url);
-  const publishedAt = story.published_at && !Number.isNaN(Date.parse(story.published_at))
-    ? new Date(story.published_at).toISOString()
-    : "";
+  const publishedDate = story.published_at && !Number.isNaN(Date.parse(story.published_at))
+    ? new Date(story.published_at)
+    : null;
+  const updatedDate = story.updated_at && !Number.isNaN(Date.parse(story.updated_at))
+    ? new Date(story.updated_at)
+    : null;
+  const publishedAt = publishedDate ? publishedDate.toISOString() : "";
+  // Never expose a modification date earlier than the original publication date.
+  const modifiedAt = updatedDate && (!publishedDate || updatedDate > publishedDate)
+    ? updatedDate.toISOString()
+    : publishedAt;
+  const teamByline = !author || /^(harvesthome editorial team|harvesthome news(?: &| and) insights)$/i.test(author);
+  const authorStructuredData = {
+    "@type": teamByline ? "Organization" : "Person",
+    "name": author || "HarvestHome Editorial Team",
+    ...(teamByline ? { "url": "https://harvesthome.ng/news-insights" } : {})
+  };
   const paragraphs = content.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean)
     .map(part => "<p>" + escapeHtml(part).replace(/\n/g, "<br>") + "</p>").join("\n");
   const readingMinutes = Math.max(1, Math.ceil(content.trim().split(/\s+/).filter(Boolean).length / 200));
@@ -224,7 +238,8 @@ function renderNewsStoryHtml(story, canonical) {
   const articleHtml = '<span class="tag">' + escapeHtml(category) + "</span>" +
     "<h1>" + escapeHtml(title) + "</h1>" +
     '<p class="meta">By ' + escapeHtml(author) +
-    (publishedAt ? " · " + escapeHtml(new Date(publishedAt).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })) : "") +
+    (publishedAt ? " · Published " + escapeHtml(new Date(publishedAt).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })) : "") +
+    (modifiedAt && modifiedAt !== publishedAt ? " · Updated " + escapeHtml(new Date(modifiedAt).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })) : "") +
     " · " + readingMinutes + " min read</p>" +
     (excerpt ? '<p class="summary">' + escapeHtml(excerpt) + "</p>" : "") +
     '<div class="story-actions"><a href="/news-insights.html">← More stories</a></div>' +
@@ -236,10 +251,12 @@ function renderNewsStoryHtml(story, canonical) {
     "@type": "NewsArticle",
     "headline": title.slice(0, 110),
     "description": excerpt.slice(0, 300),
-    "author": { "@type": "Organization", "name": author },
+    "author": authorStructuredData,
     "publisher": { "@type": "Organization", "name": "HarvestHome", "url": "https://harvesthome.ng/" },
-    "mainEntityOfPage": canonical,
-    ...(publishedAt ? { "datePublished": publishedAt, "dateModified": publishedAt } : {}),
+    "mainEntityOfPage": { "@type": "WebPage", "@id": canonical },
+    ...(publishedAt ? { "datePublished": publishedAt } : {}),
+    ...(modifiedAt ? { "dateModified": modifiedAt } : {}),
+    "inLanguage": "en-NG",
     ...(image ? { "image": [image] } : {}),
     ...(category ? { "articleSection": category } : {})
   };
@@ -770,6 +787,19 @@ export default {
       headers.set("content-type", "text/html; charset=utf-8");
       headers.set("cache-control", "public, max-age=0, s-maxage=30");
       return new Response(html, { status: assetResponse.status, headers });
+    }
+
+    if (request.method === "GET" && ["/editorial-policy", "/editorial-policy.html", "/corrections-policy", "/corrections-policy.html"].includes(url.pathname)) {
+      const policyFile = url.pathname.startsWith("/editorial-policy") ? "/editorial-policy.html" : "/corrections-policy.html";
+      const assetResponse = await env.ASSETS.fetch(new Request(new URL(policyFile, url), {
+        method: "GET",
+        headers: { Accept: "text/html" }
+      }));
+      if (!assetResponse.ok) return assetResponse;
+      const headers = new Headers(assetResponse.headers);
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("cache-control", "public, max-age=0, s-maxage=300");
+      return new Response(assetResponse.body, { status: assetResponse.status, headers });
     }
 
     if (request.method === "GET" && url.pathname === "/news-articles-sitemap.xml") {

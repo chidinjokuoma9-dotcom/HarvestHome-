@@ -225,7 +225,8 @@ function renderNewsStoryHtml(story, canonical) {
   const teamByline = !author || /^(harvesthome editorial team|harvesthome news(?: &| and) insights)$/i.test(author);
   const authorStructuredData = {
     "@type": teamByline ? "Organization" : "Person",
-    "name": author || "HarvestHome Editorial Team"
+    "name": author || "HarvestHome Editorial Team",
+    ...(teamByline ? { "url": "https://harvesthome.ng/news-insights" } : {})
   };
   const paragraphs = content.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean)
     .map(part => "<p>" + escapeHtml(part).replace(/\n/g, "<br>") + "</p>").join("\n");
@@ -237,7 +238,8 @@ function renderNewsStoryHtml(story, canonical) {
   const articleHtml = '<span class="tag">' + escapeHtml(category) + "</span>" +
     "<h1>" + escapeHtml(title) + "</h1>" +
     '<p class="meta">By ' + escapeHtml(author) +
-    (publishedAt ? " · " + escapeHtml(new Date(publishedAt).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })) : "") +
+    (publishedAt ? " · Published " + escapeHtml(new Date(publishedAt).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })) : "") +
+    (modifiedAt && modifiedAt !== publishedAt ? " · Updated " + escapeHtml(new Date(modifiedAt).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })) : "") +
     " · " + readingMinutes + " min read</p>" +
     (excerpt ? '<p class="summary">' + escapeHtml(excerpt) + "</p>" : "") +
     '<div class="story-actions"><a href="/news-insights.html">← More stories</a></div>' +

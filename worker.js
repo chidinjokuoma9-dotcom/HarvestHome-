@@ -787,6 +787,19 @@ export default {
       return new Response(html, { status: assetResponse.status, headers });
     }
 
+    if (request.method === "GET" && ["/editorial-policy", "/editorial-policy.html", "/corrections-policy", "/corrections-policy.html"].includes(url.pathname)) {
+      const policyFile = url.pathname.startsWith("/editorial-policy") ? "/editorial-policy.html" : "/corrections-policy.html";
+      const assetResponse = await env.ASSETS.fetch(new Request(new URL(policyFile, url), {
+        method: "GET",
+        headers: { Accept: "text/html" }
+      }));
+      if (!assetResponse.ok) return assetResponse;
+      const headers = new Headers(assetResponse.headers);
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("cache-control", "public, max-age=0, s-maxage=300");
+      return new Response(assetResponse.body, { status: assetResponse.status, headers });
+    }
+
     if (request.method === "GET" && url.pathname === "/news-articles-sitemap.xml") {
       return createAllNewsArticlesSitemapResponse(env, url);
     }

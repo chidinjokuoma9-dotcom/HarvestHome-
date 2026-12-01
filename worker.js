@@ -177,7 +177,7 @@ async function loadPublishedNewsStory(config, slug) {
   const params = new URLSearchParams({
     slug: "eq." + slug,
     status: "eq.published",
-    select: "title,slug,category,author_name,excerpt,content,featured_image_url,source_name,source_url,published_at,status",
+    select: "title,slug,category,author_name,excerpt,content,featured_image_url,source_name,source_url,published_at,updated_at,status",
     limit: "1"
   });
   const response = await fetch(config.supabaseUrl + "/rest/v1/news_articles?" + params.toString(), {
@@ -211,9 +211,22 @@ function renderNewsStoryHtml(story, canonical) {
   const category = String(story.category || "News").trim();
   const image = safeNewsUrl(story.featured_image_url);
   const sourceUrl = safeNewsUrl(story.source_url);
-  const publishedAt = story.published_at && !Number.isNaN(Date.parse(story.published_at))
-    ? new Date(story.published_at).toISOString()
-    : "";
+  const publishedDate = story.published_at && !Number.isNaN(Date.parse(story.published_at))
+    ? new Date(story.published_at)
+    : null;
+  const updatedDate = story.updated_at && !Number.isNaN(Date.parse(story.updated_at))
+    ? new Date(story.updated_at)
+    : null;
+  const publishedAt = publishedDate ? publishedDate.toISOString() : "";
+  // Never expose a modification date earlier than the original publication date.
+  const modifiedAt = updatedDate && (!publishedDate || updatedDate > publishedDate)
+    ? updatedDate.toISOString()
+    : publishedAt;
+  const teamByline = !author || /^(harvesthome editorial team|harvesthome news(?: &| and) insights)$/i.test(author);
+  const authorStructuredData = {
+    "@type": teamByline ? "Organization" : "Person",
+    "name": author || "HarvestHome Editorial Team"
+  };
   const paragraphs = content.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean)
     .map(part => "<p>" + escapeHtml(part).replace(/\n/g, "<br>") + "</p>").join("\n");
   const readingMinutes = Math.max(1, Math.ceil(content.trim().split(/\s+/).filter(Boolean).length / 200));
@@ -236,10 +249,12 @@ function renderNewsStoryHtml(story, canonical) {
     "@type": "NewsArticle",
     "headline": title.slice(0, 110),
     "description": excerpt.slice(0, 300),
-    "author": { "@type": "Organization", "name": author },
+    "author": authorStructuredData,
     "publisher": { "@type": "Organization", "name": "HarvestHome", "url": "https://harvesthome.ng/" },
-    "mainEntityOfPage": canonical,
-    ...(publishedAt ? { "datePublished": publishedAt, "dateModified": publishedAt } : {}),
+    "mainEntityOfPage": { "@type": "WebPage", "@id": canonical },
+    ...(publishedAt ? { "datePublished": publishedAt } : {}),
+    ...(modifiedAt ? { "dateModified": modifiedAt } : {}),
+    "inLanguage": "en-NG",
     ...(image ? { "image": [image] } : {}),
     ...(category ? { "articleSection": category } : {})
   };

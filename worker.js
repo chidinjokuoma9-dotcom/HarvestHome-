@@ -232,8 +232,8 @@ function renderNewsStoryHtml(story, canonical) {
     .map(part => "<p>" + escapeHtml(part).replace(/\n/g, "<br>") + "</p>").join("\n");
   const readingMinutes = Math.max(1, Math.ceil(content.trim().split(/\s+/).filter(Boolean).length / 200));
   const sourceBlock = story.source_name
-    ? '<div class="source"><strong>Source / publisher:</strong> ' + escapeHtml(story.source_name) +
-      (sourceUrl ? ' · <a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">View original source ↗</a>' : "") + "</div>"
+    ? '<div class="source"><strong>Publisher:</strong> HarvestHome News &amp; Insights<br><strong>Original source / reporting basis:</strong> ' + escapeHtml(story.source_name) +
+      (sourceUrl ? ' · <a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">View source ↗</a>' : "") + "</div>"
     : (sourceUrl ? '<div class="source"><a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">View original source ↗</a></div>' : "");
   const articleHtml = '<span class="tag">' + escapeHtml(category) + "</span>" +
     "<h1>" + escapeHtml(title) + "</h1>" +

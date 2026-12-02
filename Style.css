@@ -1631,3 +1631,103 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
   .listing-grid .listing-body h3 { font-size: 11px !important; }
   .listing-grid .listing-bottom strong { font-size: 11px !important; }
 }
+
+
+/* Jiji/Jumia-style compact Android listing cards.
+   Mobile marketplace presentation only; desktop and listing functionality stay unchanged. */
+@media (max-width: 620px) {
+  .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .listing-grid > .listing-card {
+    border-radius: 9px !important;
+    box-shadow: 0 2px 8px rgba(24,48,32,.06) !important;
+  }
+  .listing-grid .listing-card .listing-image {
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden;
+  }
+  .listing-grid .listing-card .listing-body {
+    padding: 7px !important;
+    gap: 3px !important;
+  }
+  .listing-grid .listing-card .listing-category {
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+    margin: 0 !important;
+  }
+  .listing-grid .listing-card .listing-body h3 {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    margin: 2px 0 !important;
+    min-height: 0 !important;
+    -webkit-line-clamp: 2 !important;
+  }
+  .listing-grid .listing-card .listing-body .location {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+  .listing-grid .listing-card .listing-body .description {
+    display: none !important;
+  }
+  .listing-grid .listing-card .seller-trust-row {
+    gap: 3px 5px !important;
+    margin: 1px 0 !important;
+  }
+  .listing-grid .listing-card .seller-trust-row .seller-line,
+  .listing-grid .listing-card .seller-trust-row .trust-badge,
+  .listing-grid .listing-card .seller-trust-row .hh-listing-presence {
+    font-size: 8px !important;
+    padding: 1px 4px !important;
+  }
+  .listing-grid .listing-card .listing-bottom {
+    margin-top: 4px !important;
+    padding-top: 5px !important;
+    gap: 3px !important;
+  }
+  .listing-grid .listing-card .listing-bottom strong {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+  }
+  .listing-grid .listing-card .listing-bottom span {
+    font-size: 8px !important;
+  }
+  .listing-grid .listing-card .listing-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    margin-top: 5px !important;
+  }
+  .listing-grid .listing-card .listing-actions button,
+  .listing-grid .listing-card .listing-actions a {
+    min-height: 29px !important;
+    padding: 4px 3px !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+    border-radius: 6px !important;
+  }
+  .listing-grid .listing-card .listing-image .heart {
+    width: 25px !important;
+    height: 25px !important;
+    top: 5px !important;
+    right: 5px !important;
+    font-size: 14px !important;
+  }
+  .listing-grid .listing-card .listing-image .mode-pill {
+    top: 5px !important;
+    left: 5px !important;
+    bottom: auto !important;
+    padding: 3px 5px !important;
+    font-size: 8px !important;
+  }
+}
+@media (max-width: 360px) {
+  .listing-grid { gap: 6px !important; }
+  .listing-grid .listing-card .listing-body { padding: 6px !important; }
+  .listing-grid .listing-card .listing-body h3 { font-size: 10px !important; }
+  .listing-grid .listing-card .listing-bottom strong { font-size: 11px !important; }
+}

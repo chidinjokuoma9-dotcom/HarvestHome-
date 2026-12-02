@@ -1517,3 +1517,117 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
   .listing-grid .listing-card .listing-body { padding: 8px; }
   .listing-grid .listing-card .listing-image { aspect-ratio: 1 / 1; }
 }
+
+
+/* HarvestHome compact Android marketplace cards: mobile-only. */
+@media (max-width: 620px) {
+  .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .listing-grid .listing-card {
+    border-radius: 10px !important;
+    min-width: 0;
+  }
+  .listing-grid .listing-image {
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 1.12 / 1;
+    font-size: 34px;
+  }
+  .listing-grid .listing-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .listing-grid .listing-image .heart {
+    width: 28px;
+    height: 28px;
+    top: 7px;
+    right: 7px;
+    font-size: 16px;
+  }
+  .listing-grid .listing-image .mode-pill {
+    top: 7px;
+    left: 7px;
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+  .listing-grid .listing-body {
+    padding: 8px !important;
+  }
+  .listing-grid .listing-category {
+    font-size: 8px;
+    letter-spacing: .04em;
+    line-height: 1.2;
+  }
+  .listing-grid .listing-body h3 {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    margin: 4px 0 !important;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .listing-grid .location {
+    font-size: 10px !important;
+    line-height: 1.25;
+    margin: 0 0 4px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .listing-grid .description {
+    font-size: 10px !important;
+    line-height: 1.3;
+    min-height: 0 !important;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .listing-grid .listing-bottom {
+    margin-top: 7px !important;
+    padding-top: 7px !important;
+    gap: 4px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .listing-grid .listing-bottom strong,
+  .listing-grid .listing-card .listing-bottom strong {
+    font-size: 12px !important;
+    line-height: 1.2;
+  }
+  .listing-grid .listing-bottom span {
+    font-size: 9px;
+  }
+  .listing-grid .listing-actions,
+  .listing-grid .listing-card .listing-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    margin-top: 7px !important;
+  }
+  .listing-grid .listing-actions button,
+  .listing-grid .listing-actions a,
+  .listing-grid .listing-card .listing-actions button,
+  .listing-grid .listing-card .listing-actions a {
+    min-width: 0;
+    width: 100%;
+    min-height: 32px !important;
+    padding: 5px 4px !important;
+    font-size: 9px !important;
+    line-height: 1.15;
+    border-radius: 7px;
+  }
+  .listing-grid .listing-actions .media-links {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 360px) {
+  .listing-grid { gap: 6px !important; }
+  .listing-grid .listing-body { padding: 7px !important; }
+  .listing-grid .listing-body h3 { font-size: 11px !important; }
+  .listing-grid .listing-bottom strong { font-size: 11px !important; }
+}

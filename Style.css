@@ -1731,3 +1731,126 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
   .listing-grid .listing-card .listing-body h3 { font-size: 10px !important; }
   .listing-grid .listing-card .listing-bottom strong { font-size: 11px !important; }
 }
+
+
+/* Final Android card proportions, benchmarked against compact two-column
+   classifieds/shopping grids (Jiji/Jumia-style). Desktop is not affected. */
+@media (max-width: 620px) {
+  .listing-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 8px !important;
+    row-gap: 10px !important;
+    align-items: start !important;
+  }
+  .listing-grid > .listing-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    align-self: start !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+  }
+  .listing-grid > .listing-card .listing-image {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 3 !important;
+    overflow: hidden !important;
+  }
+  .listing-grid > .listing-card .listing-image > button:first-child {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .listing-grid > .listing-card .listing-image > button:first-child img,
+  .listing-grid > .listing-card .listing-image img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+  .listing-grid > .listing-card .listing-body {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    padding: 7px !important;
+  }
+  .listing-grid > .listing-card .listing-category {
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+    margin: 0 !important;
+  }
+  .listing-grid > .listing-card .listing-body h3 {
+    min-height: 0 !important;
+    margin: 2px 0 !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    -webkit-line-clamp: 2 !important;
+  }
+  .listing-grid > .listing-card .listing-body .location {
+    margin: 0 !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+  }
+  .listing-grid > .listing-card .listing-body .description {
+    display: none !important;
+  }
+  .listing-grid > .listing-card .seller-trust-row {
+    gap: 3px 5px !important;
+    margin: 1px 0 !important;
+  }
+  .listing-grid > .listing-card .seller-trust-row .seller-line,
+  .listing-grid > .listing-card .seller-trust-row .trust-badge,
+  .listing-grid > .listing-card .seller-trust-row .hh-listing-presence {
+    font-size: 8px !important;
+    padding: 1px 4px !important;
+  }
+  .listing-grid > .listing-card .listing-bottom {
+    margin-top: 4px !important;
+    padding-top: 5px !important;
+    gap: 3px !important;
+  }
+  .listing-grid > .listing-card .listing-bottom strong {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+  }
+  .listing-grid > .listing-card .listing-bottom span {
+    font-size: 8px !important;
+  }
+  .listing-grid > .listing-card .listing-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    margin-top: 5px !important;
+  }
+  .listing-grid > .listing-card .listing-actions button,
+  .listing-grid > .listing-card .listing-actions a {
+    min-width: 0 !important;
+    min-height: 28px !important;
+    padding: 4px 3px !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+    border-radius: 5px !important;
+  }
+  .listing-grid > .listing-card .listing-image .heart {
+    width: 24px !important;
+    height: 24px !important;
+    top: 5px !important;
+    right: 5px !important;
+    font-size: 14px !important;
+  }
+  .listing-grid > .listing-card .listing-image .mode-pill {
+    top: auto !important;
+    bottom: 5px !important;
+    left: 5px !important;
+    padding: 3px 5px !important;
+    font-size: 8px !important;
+  }
+}
+@media (max-width: 360px) {
+  .listing-grid { column-gap: 6px !important; row-gap: 8px !important; }
+  .listing-grid > .listing-card .listing-body { padding: 6px !important; }
+  .listing-grid > .listing-card .listing-body h3 { font-size: 10px !important; }
+  .listing-grid > .listing-card .listing-bottom strong { font-size: 11px !important; }
+}

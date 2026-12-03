@@ -541,7 +541,7 @@ async function renderListingDetailPage(env, requestUrl, listingId) {
   }
 
   const title = String(listing.title || "Marketplace listing").trim().slice(0, 180);
-  const description = String(listing.description || listingDescription(listing)).trim().replace(/\\s+/g, " ").slice(0, 500);
+  const description = String(listing.description || listingDescription(listing)).trim().replace(/\s+/g, " ").slice(0, 500);
   const category = String(listing.category || "Marketplace").trim().slice(0, 100);
   const location = [listing.location, listing.country].filter(Boolean).map(x => String(x).trim()).join(", ").slice(0, 180);
   const mode = String(listing.mode || "Sale").trim().slice(0, 60);

@@ -227,6 +227,19 @@
       .insights-accordion>summary::after{padding:8px 10px;font-size:.74rem}
     }
 
+
+    /* Website creation service promotion — separate from newsletter signup. */
+    .web-services-promo{margin:26px 0 0;padding:clamp(22px,4vw,38px);display:grid;grid-template-columns:1.2fr .8fr;gap:26px;align-items:center;border:1px solid #d8c7ad;border-radius:5px;background:linear-gradient(125deg,#203650,#314b58);color:#fff;box-shadow:var(--shadow)}
+    .web-services-kicker{display:inline-block;color:#edc98f;font-size:.72rem;font-weight:850;letter-spacing:.13em}
+    .web-services-copy h2{margin:9px 0;color:#fff;font:600 clamp(1.65rem,3.4vw,2.3rem)/1.15 Georgia,"Times New Roman",serif}
+    .web-services-copy p{max-width:650px;margin:0 0 19px;color:#e0e7eb}
+    .web-services-button{display:inline-flex;align-items:center;gap:10px;padding:12px 17px;border-radius:3px;background:#f0d2a4;color:#203650;text-decoration:none;font-weight:850}
+    .web-services-button:hover{background:#fff}
+    .web-services-points{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .web-services-points span{padding:11px 12px;border:1px solid rgba(255,255,255,.2);border-radius:3px;background:rgba(255,255,255,.07);color:#f6f1e8;font-size:.88rem;font-weight:650}
+    @media(max-width:700px){.web-services-promo{grid-template-columns:1fr}.web-services-points{grid-template-columns:1fr 1fr}}
+    @media(max-width:420px){.web-services-points{grid-template-columns:1fr}}
+
     /* Newsletter signup repeated at the end of the newsroom page. */
     .news-newsletter{margin:30px 0 0;padding:clamp(22px,4vw,38px);border:1px solid #e7d7bf;border-radius:5px;background:linear-gradient(120deg,#f5ead9,#fffefa);box-shadow:var(--shadow)}
     .news-newsletter-inner{max-width:760px;margin:auto;text-align:center}
@@ -380,6 +393,18 @@
         </form>
         <div class="newsletter-status" id="news-page-newsletter-status" role="status" aria-live="polite" hidden></div>
         <p class="newsletter-privacy">We will email a confirmation link before activating your subscription. Your email is used to manage and deliver this newsletter, is not sold, and can be unsubscribed from at any time. Read our <a href="/privacy">Privacy Notice</a>.</p>
+      </div>
+    </section>
+
+    <section class="web-services-promo" aria-labelledby="web-services-title">
+      <div class="web-services-copy">
+        <span class="web-services-kicker">BUSINESS SERVICES · WEBSITE CREATION</span>
+        <h2 id="web-services-title">Need a website for your business?</h2>
+        <p>We help individuals, entrepreneurs and organisations establish a professional online presence with responsive websites designed for phones, tablets and computers.</p>
+        <a class="web-services-button" href="/website-creation">Explore website creation services <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="web-services-points" aria-label="Website services">
+        <span>Business websites</span><span>Online shops</span><span>Real estate websites</span><span>News and media websites</span><span>School and portfolio websites</span><span>Website updates and maintenance</span>
       </div>
     </section>
   </main>

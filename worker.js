@@ -517,6 +517,92 @@ function listingDescription(listing) {
     " listing on HarvestHome. Open the listing to learn more and contact the seller.";
 }
 
+
+function formatListingPrice(listing) {
+  if (listing.price === null || listing.price === undefined || listing.price === "") return "Contact seller for price";
+  const amount = Number(listing.price);
+  if (!Number.isFinite(amount)) return "Contact seller for price";
+  const currency = String(listing.currency || "NGN").toUpperCase();
+  try {
+    return new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
+  } catch {
+    return currency + " " + amount.toLocaleString("en-NG");
+  }
+}
+
+async function renderListingDetailPage(env, requestUrl, listingId) {
+  const config = await getPublicConfig(env, requestUrl);
+  if (!config) return new Response("Marketplace listing temporarily unavailable.", { status: 503 });
+  let listing;
+  try { listing = await loadApprovedListing(config, listingId); } catch {}
+  if (!listing) {
+    const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Listing unavailable | HarvestHome</title><meta name="robots" content="noindex,follow"><link rel="canonical" href="' + escapeHtml(new URL("/listing/" + encodeURIComponent(listingId), config.publicUrl).toString()) + '"></head><body style="font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:12vh auto;padding:24px"><h1>Listing unavailable</h1><p>This listing may have expired, been removed or is no longer published.</p><p><a href="/">Explore HarvestHome marketplace</a></p></body></html>';
+    return new Response(html, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=60" } });
+  }
+
+  const title = String(listing.title || "Marketplace listing").trim().slice(0, 180);
+  const description = String(listing.description || listingDescription(listing)).trim().replace(/\s+/g, " ").slice(0, 500);
+  const category = String(listing.category || "Marketplace").trim().slice(0, 100);
+  const location = [listing.location, listing.country].filter(Boolean).map(x => String(x).trim()).join(", ").slice(0, 180);
+  const mode = String(listing.mode || "Sale").trim().slice(0, 60);
+  const price = formatListingPrice(listing);
+  const image = await listingImage(config, listing);
+  const canonical = new URL("/listing/" + encodeURIComponent(String(listing.id)), config.publicUrl).toString();
+  const appUrl = new URL("/", config.publicUrl);
+  appUrl.searchParams.set("listing", String(listing.id));
+  appUrl.searchParams.set("shared", "listing");
+  appUrl.searchParams.set("preview", "3");
+  appUrl.searchParams.set("share_version", "3");
+  const safeImage = safeNewsUrl(image);
+  const pageTitle = title + " | HarvestHome";
+  const metaDescription = (category + " · " + (location || "Nigeria") + " · " + price + ". " + description).slice(0, 300);
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": pageTitle,
+    "description": metaDescription,
+    "url": canonical,
+    "mainEntity": {
+      "@type": "Offer",
+      "name": title,
+      "description": description,
+      "category": category,
+      "price": listing.price === null || listing.price === undefined ? undefined : String(listing.price),
+      "priceCurrency": String(listing.currency || "NGN").toUpperCase(),
+      "availability": "https://schema.org/InStock",
+      "url": canonical,
+      ...(safeImage ? { "image": safeImage } : {}),
+      "seller": { "@type": "Organization", "name": "HarvestHome marketplace seller" }
+    }
+  }).replace(/</g, "\\u003c");
+
+  const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + escapeHtml(pageTitle) + '</title>' +
+    '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
+    '<meta name="robots" content="index,follow">' +
+    '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
+    '<meta property="og:title" content="' + escapeHtml(pageTitle) + '">' +
+    '<meta property="og:description" content="' + escapeHtml(metaDescription) + '">' +
+    '<meta property="og:type" content="product">' +
+    '<meta property="og:url" content="' + escapeHtml(canonical) + '">' +
+    '<meta property="og:site_name" content="HarvestHome">' +
+    '<meta property="og:image" content="' + escapeHtml(safeImage || "https://harvesthome.ng/favicon.svg?v=2") + '">' +
+    '<meta name="twitter:card" content="summary_large_image">' +
+    '<meta name="twitter:title" content="' + escapeHtml(pageTitle) + '">' +
+    '<meta name="twitter:description" content="' + escapeHtml(metaDescription) + '">' +
+    '<meta name="twitter:image" content="' + escapeHtml(safeImage || "https://harvesthome.ng/favicon.svg?v=2") + '">' +
+    '<script type="application/ld+json">' + jsonLd + '</script>' +
+    '<style>body{margin:0;background:#f5f8f5;color:#183b27;font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:900px;margin:36px auto;padding:0 18px}.card{background:#fff;border:1px solid #dfe8e1;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px rgba(20,60,35,.06)}.photo{display:block;width:100%;max-height:480px;object-fit:cover;background:#edf3ed}.body{padding:clamp(20px,4vw,36px)}.tag{display:inline-block;background:#eaf4ec;color:#176b3b;border-radius:30px;padding:5px 11px;font-size:13px;font-weight:800}h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.2;margin:14px 0}.price{font-size:1.5rem;font-weight:850;color:#176b3b;margin:12px 0}.meta{color:#5c6d61}.description{white-space:pre-wrap;overflow-wrap:anywhere;margin:22px 0}.button{display:inline-block;background:#176b3b;color:#fff;text-decoration:none;font-weight:800;padding:13px 20px;border-radius:10px}.back{display:inline-block;margin-bottom:18px;color:#176b3b;font-weight:700;text-decoration:none}.notice{font-size:13px;color:#647468;margin-top:20px}</style></head><body><main class="wrap">' +
+    '<a class="back" href="/">← HarvestHome marketplace</a><article class="card">' +
+    (safeImage ? '<img class="photo" src="' + escapeHtml(safeImage) + '" alt="' + escapeHtml(title) + '" fetchpriority="high">' : '') +
+    '<div class="body"><span class="tag">' + escapeHtml(category) + '</span><h1>' + escapeHtml(title) + '</h1>' +
+    '<p class="price">' + escapeHtml(price) + '</p><p class="meta">' + escapeHtml(mode) + (location ? ' · ' + escapeHtml(location) : '') + '</p>' +
+    '<div class="description">' + escapeHtml(description || "Contact the seller for more information.") + '</div>' +
+    '<a class="button" href="' + escapeHtml(appUrl.toString()) + '">Open listing and contact seller</a>' +
+    '<p class="notice">Listing details and availability may change. Verify all information and transaction terms directly with the seller before making payment.</p></div></article></main></body></html>';
+  return new Response(page, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=180" } });
+}
+
 async function withListingPreview(env, requestUrl, html, listingId) {
   if (!listingId || listingId.length > 128) return html;
   const config = await getPublicConfig(env, requestUrl);
@@ -607,11 +693,7 @@ async function createMarketplaceSitemapResponse(env, requestUrl) {
         if (isFree && expiresAt && expiresAt <= Date.now()) continue;
 
         seen.add(id);
-        const listingUrl = new URL("/", config.publicUrl);
-        listingUrl.searchParams.set("listing", id);
-        listingUrl.searchParams.set("shared", "listing");
-        listingUrl.searchParams.set("preview", "3");
-        listingUrl.searchParams.set("share_version", "3");
+        const listingUrl = new URL("/listing/" + encodeURIComponent(id), config.publicUrl);
         urls.push("  <url><loc>" + escapeHtml(listingUrl.toString()) + "</loc></url>");
       }
 
@@ -824,6 +906,12 @@ export default {
       headers.set("content-type", "text/html; charset=utf-8");
       headers.set("cache-control", "public, max-age=0, s-maxage=120");
       return new Response(html, { status: assetResponse.status, headers });
+    }
+
+    // Public, server-rendered listing detail URLs. Existing query-string share links remain supported below.
+    const listingPathMatch = url.pathname.match(/^\/listing\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
+    if (request.method === "GET" && listingPathMatch) {
+      return renderListingDetailPage(env, url, listingPathMatch[1]);
     }
 
     // Social crawlers do not run marketplace JavaScript. Serve the same app

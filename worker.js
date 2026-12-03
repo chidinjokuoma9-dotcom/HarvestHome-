@@ -909,7 +909,7 @@ export default {
     }
 
     // Public, server-rendered listing detail URLs. Existing query-string share links remain supported below.
-    const listingPathMatch = url.pathname.match(/^\\/listing\\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\/?$/i);
+    const listingPathMatch = url.pathname.match(/^\/listing\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
     if (request.method === "GET" && listingPathMatch) {
       return renderListingDetailPage(env, url, listingPathMatch[1]);
     }

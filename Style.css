@@ -1959,3 +1959,22 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
     line-height:1.3;
   }
 }
+
+
+/* Final mobile category label sizing: keep long labels compact and readable */
+.hh-category-grid .hh-category-title{
+  font-size:9px!important;
+  line-height:1.2!important;
+  letter-spacing:-.15px;
+  padding:5px 3px!important;
+  min-height:42px!important;
+}
+@media(max-width:620px){
+  .hh-category-grid .hh-category-title{
+    font-size:8px!important;
+    line-height:1.18!important;
+    letter-spacing:-.2px;
+    padding:5px 2px!important;
+    min-height:40px!important;
+  }
+}

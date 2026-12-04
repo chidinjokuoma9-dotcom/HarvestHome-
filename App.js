@@ -685,17 +685,22 @@ async function loadHomepageNews(){
  if(!grid||!status)return;
  if(hhHomepageNewsCache){renderHomepageNews(hhHomepageNewsCache);return}
  if(hhHomepageNewsPromise){await hhHomepageNewsPromise;return}
- if(!sb){status.textContent="News is temporarily unavailable. Visit News & Insights for published stories.";return}
+ const cfg=window.HARVESTHOME_CONFIG||{};
+ if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY){status.textContent="News is temporarily unavailable. Visit News & Insights for published stories.";return}
  hhHomepageNewsPromise=(async()=>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
-   const {data,error}=await sb.from("news_articles").select("title,slug,category,excerpt,featured_image_url,published_at,created_at").eq("status","published").order("published_at",{ascending:false}).limit(8);
-   if(error)throw error;
+   const endpoint=new URL("/rest/v1/news_articles",cfg.SUPABASE_URL);
+   endpoint.search=new URLSearchParams({select:"title,slug,category,excerpt,featured_image_url,published_at,created_at",status:"eq.published",order:"published_at.desc",limit:"8"}).toString();
+   const response=await fetch(endpoint,{headers:{apikey:cfg.SUPABASE_ANON_KEY,Authorization:"Bearer "+cfg.SUPABASE_ANON_KEY,Accept:"application/json"},signal:controller.signal});
+   if(!response.ok)throw new Error("News service returned HTTP "+response.status);
+   const data=await response.json();
    hhHomepageNewsCache=Array.isArray(data)?data:[];
    renderHomepageNews(hhHomepageNewsCache);
   }catch(error){
    console.warn("Homepage news could not be loaded:",error.message);
-   status.textContent="The latest stories could not be loaded right now. Please visit News & Insights.";
-  }finally{hhHomepageNewsPromise=null}
+   status.textContent=error.name==="AbortError"?"The newsroom is taking too long to respond. Please refresh or visit News & Insights.":"The latest stories could not be loaded right now. Please visit News & Insights.";
+  }finally{clearTimeout(timer);hhHomepageNewsPromise=null}
  })();
  await hhHomepageNewsPromise;
 }

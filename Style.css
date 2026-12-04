@@ -1915,3 +1915,47 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
   .hh-category-grid{gap:5px}
   .hh-category-title{font-size:8px;padding:4px 1px;min-height:46px}
 }
+
+
+/* Final category visibility fix: give long names enough horizontal room */
+.hh-category-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:stretch;
+}
+.hh-category-grid .hh-category-card{
+  display:flex;
+  width:100%;
+  min-width:0;
+  white-space:normal!important;
+}
+.hh-category-grid .hh-category-title{
+  display:block!important;
+  width:100%;
+  min-width:0;
+  height:auto!important;
+  min-height:48px;
+  max-height:none!important;
+  padding:7px 5px;
+  font-size:11px;
+  line-height:1.3;
+  text-align:center;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  -webkit-line-clamp:unset!important;
+  -webkit-box-orient:initial!important;
+}
+@media(max-width:620px){
+  .hh-category-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px;
+  }
+  .hh-category-grid .hh-category-title{
+    min-height:44px;
+    padding:8px 7px;
+    font-size:12px;
+    line-height:1.3;
+  }
+}

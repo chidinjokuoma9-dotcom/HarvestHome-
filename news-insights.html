@@ -468,20 +468,30 @@
       }catch(error){console.warn("Newsroom advertising is temporarily unavailable:",error.message);}
     }
     async function loadPublishedStories(){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
       try{
-        if(!window.supabase||!window.HARVESTHOME_CONFIG)throw new Error("News is temporarily unavailable.");
-        const client=window.supabase.createClient(HARVESTHOME_CONFIG.SUPABASE_URL,HARVESTHOME_CONFIG.SUPABASE_ANON_KEY);
-        const result=await client.from("news_articles").select("title,slug,category,author_name,excerpt,content,featured_image_url,source_name,published_at,created_at,is_breaking").eq("status","published").order("published_at",{ascending:false}).limit(50);
-        if(result.error)throw result.error;
-        stories=result.data||[];
-        await loadNewsroomSponsored(client);
+        const cfg=window.HARVESTHOME_CONFIG||{};
+        if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY)throw new Error("News configuration is temporarily unavailable.");
+        const endpoint=new URL("/rest/v1/news_articles",cfg.SUPABASE_URL);
+        endpoint.search=new URLSearchParams({select:"title,slug,category,author_name,excerpt,content,featured_image_url,source_name,published_at,created_at,is_breaking",status:"eq.published",order:"published_at.desc",limit:"50"}).toString();
+        const response=await fetch(endpoint,{headers:{apikey:cfg.SUPABASE_ANON_KEY,Authorization:"Bearer "+cfg.SUPABASE_ANON_KEY,Accept:"application/json"},signal:controller.signal});
+        if(!response.ok)throw new Error("News service returned HTTP "+response.status+".");
+        const result=await response.json();
+        stories=Array.isArray(result)?result:[];
+        if(window.supabase?.createClient){
+          const client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+          await loadNewsroomSponsored(client);
+        }
         const topics=[...new Set(stories.map(a=>a.category).filter(Boolean))].sort((x,y)=>x.localeCompare(y));
         category.innerHTML='<option value="">All topics</option>'+topics.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");
         render();
       }catch(error){
-        grid.innerHTML='<div class="card"><h3>Stories are temporarily unavailable</h3><p>Please try again shortly.</p></div>';
-        status.textContent=error.message||"Could not load published stories.";
-      }
+        console.warn("Published newsroom stories could not be loaded:",error.message);
+        if(!grid.querySelector(".card")){
+          grid.innerHTML='<div class="card"><h3>Stories are temporarily unavailable</h3><p>'+(error.name==="AbortError"?"The newsroom request timed out. Please refresh to try again.":"Please try again shortly.")+'</p></div>';
+        }
+        status.textContent=grid.querySelector(".card")?"Published stories are shown where available.":"Could not load published stories.";
+      }finally{clearTimeout(timer)}
     }
     search.addEventListener("input",render);
     category.addEventListener("change",render);

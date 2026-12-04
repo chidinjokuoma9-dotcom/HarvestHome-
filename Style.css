@@ -2120,3 +2120,27 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
 .hh-partner-visual-tag{position:absolute;z-index:1;right:18px;bottom:18px;padding:10px 14px;border:1px solid rgba(255,255,255,.45);border-radius:999px;background:rgba(18,55,36,.78);color:#fff;font-size:12px;font-weight:750;letter-spacing:.02em;backdrop-filter:blur(8px)}
 @media(max-width:700px){.hh-partner-section{padding-top:20px;padding-bottom:20px}.hh-partner-banner{grid-template-columns:1fr;border-radius:19px;min-height:0}.hh-partner-copy{padding:24px 21px 22px}.hh-partner-copy h2{font-size:25px;max-width:100%}.hh-partner-copy p{font-size:13px;line-height:1.6;margin-bottom:18px}.hh-partner-visual{min-height:145px;max-height:175px}.hh-partner-visual img{min-height:145px;max-height:175px;object-position:center 42%}.hh-partner-visual-tag{right:12px;bottom:12px;font-size:10px;padding:8px 11px}}
 @media(prefers-reduced-motion:reduce){.hh-partner-cta,.hh-partner-cta span{transition:none}}
+
+
+/* Compact partner banner: retain every element while reducing its overall footprint */
+.hh-partner-section{padding-top:18px;padding-bottom:18px}
+.hh-partner-banner{min-height:220px;border-radius:20px}
+.hh-partner-copy{padding:28px clamp(22px,3.2vw,38px)}
+.hh-partner-eyebrow{margin-bottom:8px;padding:6px 10px;font-size:11px}
+.hh-partner-copy h2{font-size:clamp(22px,2.7vw,31px);margin-bottom:8px}
+.hh-partner-copy p{font-size:13px;line-height:1.55;margin-bottom:15px}
+.hh-partner-cta{min-height:41px;padding:0 17px;font-size:13px}
+.hh-partner-visual,.hh-partner-visual img{min-height:220px}
+.hh-partner-visual-tag{right:14px;bottom:14px;padding:8px 11px;font-size:11px}
+@media(max-width:700px){
+ .hh-partner-section{padding-top:12px;padding-bottom:12px}
+ .hh-partner-banner{border-radius:16px}
+ .hh-partner-copy{padding:17px 17px 16px}
+ .hh-partner-eyebrow{margin-bottom:7px;padding:5px 9px;font-size:10px}
+ .hh-partner-copy h2{font-size:22px;line-height:1.14;margin-bottom:7px}
+ .hh-partner-copy p{font-size:12px;line-height:1.48;margin-bottom:12px}
+ .hh-partner-cta{min-height:38px;padding:0 15px;font-size:12px;gap:11px}
+ .hh-partner-visual{min-height:105px;max-height:115px}
+ .hh-partner-visual img{min-height:105px;max-height:115px}
+ .hh-partner-visual-tag{right:10px;bottom:9px;padding:6px 9px;font-size:9px}
+}

@@ -1883,3 +1883,35 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
 @media(max-width:950px){.listing-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.hh-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.listing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.listing-image{height:126px!important}.listing-image>button img{height:126px!important}.listing-image>div{height:126px!important}.listing-body{padding:10px}.listing-body h3{font-size:13px}.listing-bottom strong{font-size:13px}.listing-card.is-featured{border-width:1.5px}.hh-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.hh-category-card img{height:68px}.hh-category-title{font-size:10px;min-height:38px;padding:6px 3px}}
 @media(prefers-reduced-motion:reduce){.listing-card,.hh-category-card{transition:none}.listing-card:hover,.hh-category-card:hover{transform:none}}
+
+
+/* Category label fit: keep every full category name visible on compact tiles */
+.hh-category-card{min-width:0}
+.hh-category-title{
+  min-width:0;
+  min-height:52px;
+  height:auto;
+  padding:6px 4px;
+  font-size:10px;
+  line-height:1.18;
+  font-weight:750;
+  white-space:normal;
+  overflow:visible;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  text-wrap:balance;
+}
+@media(max-width:600px){
+  .hh-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  .hh-category-title{
+    min-height:48px;
+    padding:5px 2px;
+    font-size:9px;
+    line-height:1.16;
+    letter-spacing:-.12px;
+  }
+}
+@media(max-width:360px){
+  .hh-category-grid{gap:5px}
+  .hh-category-title{font-size:8px;padding:4px 1px;min-height:46px}
+}

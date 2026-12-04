@@ -1978,3 +1978,20 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
     min-height:40px!important;
   }
 }
+
+
+/* Android/mobile: show all eight categories in four columns (two rows) */
+@media(max-width:620px){
+  .hh-category-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:7px!important;
+  }
+  .hh-category-grid .hh-category-title{
+    font-size:8px!important;
+    line-height:1.12!important;
+    letter-spacing:-.25px!important;
+    padding:4px 1px!important;
+    min-height:42px!important;
+    overflow-wrap:anywhere!important;
+  }
+}

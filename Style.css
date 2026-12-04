@@ -1995,3 +1995,108 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
     overflow-wrap:anywhere!important;
   }
 }
+
+ 
+/* Compact global marketplace hero — spacing only; all content and controls remain. */
+.hh-identity-hero{
+  padding:44px 0 38px;
+}
+.hh-identity-hero .hero-grid{
+  gap:clamp(18px,3vw,36px);
+}
+.hh-identity-hero .hero-copy>.eyebrow{
+  margin-bottom:6px;
+}
+.hh-identity-hero .hero-copy h1{
+  font-size:clamp(38px,5vw,56px);
+  line-height:1.04;
+  margin-bottom:10px;
+}
+.hh-identity-hero .hero-copy>p{
+  margin:8px 0 0;
+  line-height:1.5;
+}
+.hh-identity-hero .hero-search{
+  margin-top:16px;
+  padding:6px;
+}
+.hh-identity-hero .hero-search input{
+  padding:9px 12px;
+  min-height:42px;
+}
+.hh-identity-hero .hero-search .primary-btn{
+  padding:9px 14px;
+}
+.hh-identity-hero .quick-stats{
+  margin-top:12px;
+  gap:8px 18px;
+}
+.hh-identity-hero .hero-card{
+  padding:22px;
+}
+.hh-identity-hero .hero-card-icon{
+  font-size:34px;
+  line-height:1.1;
+}
+.hh-identity-hero .hero-card h3{
+  font-size:22px;
+  line-height:1.18;
+  margin:8px 0 6px;
+}
+.hh-identity-hero .hero-card p{
+  font-size:14px;
+  line-height:1.45;
+  margin:6px 0;
+}
+.hh-identity-hero .hero-card .outline-btn{
+  margin-top:8px;
+  padding:9px 12px;
+}
+@media(max-width:950px){
+  .hh-identity-hero{padding:30px 0 26px}
+}
+@media(max-width:620px){
+  .hh-identity-hero{padding:22px 0 20px}
+  .hh-identity-hero .hero-copy h1{
+    font-size:clamp(30px,8vw,38px);
+    line-height:1.08;
+    letter-spacing:-1.2px;
+    margin-bottom:8px;
+  }
+  .hh-identity-hero .hero-copy>p{
+    font-size:14px;
+    line-height:1.45;
+  }
+  .hh-identity-hero .hero-search{
+    margin-top:12px;
+    padding:5px;
+    gap:5px;
+  }
+  .hh-identity-hero .hero-search input{
+    min-height:40px;
+    padding:8px 10px;
+  }
+  .hh-identity-hero .hero-search .primary-btn{
+    min-height:40px;
+    padding:8px 12px;
+  }
+  .hh-identity-hero .quick-stats{
+    margin-top:10px;
+    gap:6px 12px;
+    font-size:11px;
+  }
+  .hh-identity-hero .hero-card{
+    padding:15px;
+    border-radius:17px;
+  }
+  .hh-identity-hero .hero-card-icon{font-size:29px}
+  .hh-identity-hero .hero-card h3{
+    font-size:19px;
+    margin:6px 0 5px;
+  }
+  .hh-identity-hero .hero-card p{font-size:13px;line-height:1.4}
+  .hh-identity-hero .hero-card .outline-btn{
+    margin-top:6px;
+    padding:8px 10px;
+  }
+}

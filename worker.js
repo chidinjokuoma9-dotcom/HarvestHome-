@@ -602,7 +602,7 @@ async function withPublicMarketplaceListings(env, requestUrl, html) {
     // takes over for visitors and retains all current search, filters and actions.
     const appStart = '<div id="app"><div style="padding:40px;font-family:system-ui,sans-serif;color:#17351f"><h1>🌿 HarvestHome</h1><p>Loading marketplace…</p></div></div>';
     if (html.includes(appStart)) return html.replace(appStart, '<div id="app">' + section + '</div>');
-    return html.replace(/<div id=["']app["']>[\\s\\S]*?<\\/div>/i, '<div id="app">' + section + '</div>');
+    return html;
   } catch {
     // A homepage listing-render failure must never block the normal app.
     return html;

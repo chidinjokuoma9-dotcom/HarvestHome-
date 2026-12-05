@@ -530,6 +530,85 @@ function formatListingPrice(listing) {
   }
 }
 
+
+// Server-render a small set of publicly visible listings on the homepage.
+// The request uses only the public anon key, so Supabase RLS remains the
+// authority for compliance, expiry, and active partner-store eligibility.
+async function withPublicMarketplaceListings(env, requestUrl, html) {
+  const config = await getPublicConfig(env, requestUrl);
+  if (!config) return html;
+
+  try {
+    const params = new URLSearchParams({
+      status: "eq.approved",
+      select: "id,title,description,category,mode,price,currency,country,location,cover_url,publication_plan,publish_expires_at",
+      order: "created_at.desc",
+      limit: "12"
+    });
+    const response = await fetch(config.supabaseUrl + "/rest/v1/listings?" + params.toString(), {
+      headers: {
+        apikey: config.anonKey,
+        Authorization: "Bearer " + config.anonKey,
+        Accept: "application/json"
+      }
+    });
+    if (!response.ok) return html;
+
+    const rows = await response.json();
+    if (!Array.isArray(rows)) return html;
+
+    const now = Date.now();
+    const listings = rows.filter(listing => {
+      if (!listing || !listing.id || String(listing.status || "approved").toLowerCase() !== "approved") return false;
+      const isFree = String(listing.publication_plan || "free").toLowerCase() === "free";
+      const expiresAt = listing.publish_expires_at ? new Date(listing.publish_expires_at).getTime() : 0;
+      return !(isFree && expiresAt && expiresAt <= now);
+    });
+
+    if (!listings.length) return html;
+
+    const cards = listings.map(listing => {
+      const id = String(listing.id);
+      const title = String(listing.title || "Marketplace listing").trim().slice(0, 180);
+      const category = String(listing.category || "Marketplace").trim().slice(0, 80);
+      const location = [listing.location, listing.country || "Nigeria"].filter(Boolean).map(value => String(value).trim()).join(", ").slice(0, 160);
+      const description = String(listing.description || "").trim().replace(/\\s+/g, " ").slice(0, 220);
+      const imageValue = String(listing.cover_url || "").trim();
+      const image = safeNewsUrl(imageValue) || (imageValue && !/^data:/i.test(imageValue) ? publicStorageUrl(config.supabaseUrl, imageValue) : "");
+      const listingUrl = new URL("/listing/" + encodeURIComponent(id), config.publicUrl).toString();
+      const price = formatListingPrice(listing);
+      return '<article class="listing-card">' +
+        '<a href="' + escapeHtml(listingUrl) + '" aria-label="View ' + escapeHtml(title) + '" style="display:block;color:inherit;text-decoration:none">' +
+        (image ? '<div class="listing-image" style="padding:0;overflow:hidden"><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="lazy" decoding="async" style="width:100%;height:220px;object-fit:cover;display:block"></div>' :
+          '<div class="listing-image" style="height:170px;background:linear-gradient(135deg,#f5f7f2,#e9efe6);color:#49634f"><span aria-hidden="true">🌿</span></div>') +
+        '<div class="listing-body"><span class="listing-category">' + escapeHtml(category) + '</span>' +
+        '<h2 style="font-size:17px;line-height:1.3;margin:7px 0">' + escapeHtml(title) + '</h2>' +
+        (location ? '<p class="location">📍 ' + escapeHtml(location) + '</p>' : '') +
+        (description ? '<p class="description">' + escapeHtml(description) + '</p>' : '') +
+        '<div class="listing-bottom"><strong>' + escapeHtml(price) + '</strong><span>View listing →</span></div>' +
+        '</div></a></article>';
+    }).join("");
+
+    const section = '<section class="section listings-section" aria-labelledby="hh-public-listings-title">' +
+      '<div class="container"><div class="section-heading"><div><span class="eyebrow">HarvestHome marketplace</span>' +
+      '<h1 id="hh-public-listings-title">Available marketplace listings</h1>' +
+      '<p>Explore current offers for property, products, equipment and farm produce.</p></div>' +
+      '<span class="result-count">' + listings.length + ' public listings</span></div>' +
+      '<div class="listing-grid">' + cards + '</div>' +
+      '<p style="margin-top:18px"><a href="/marketplace-sitemap.xml">Explore marketplace listings</a></p>' +
+      '</div></section>';
+
+    // This is a crawler-readable initial response. The existing App.js still
+    // takes over for visitors and retains all current search, filters and actions.
+    const appStart = '<div id="app"><div style="padding:40px;font-family:system-ui,sans-serif;color:#17351f"><h1>🌿 HarvestHome</h1><p>Loading marketplace…</p></div></div>';
+    if (html.includes(appStart)) return html.replace(appStart, '<div id="app">' + section + '</div>');
+    return html.replace(/<div id=["']app["']>[\\s\\S]*?<\\/div>/i, '<div id="app">' + section + '</div>');
+  } catch {
+    // A homepage listing-render failure must never block the normal app.
+    return html;
+  }
+}
+
 async function renderListingDetailPage(env, requestUrl, listingId) {
   const config = await getPublicConfig(env, requestUrl);
   if (!config) return new Response("Marketplace listing temporarily unavailable.", { status: 503 });
@@ -898,6 +977,28 @@ export default {
       if (!assetResponse.ok) return assetResponse;
       let html = await assetResponse.text();
       try { html = await withNewsInsightsStories(env, url, html); } catch {}
+      const headers = new Headers(assetResponse.headers);
+      headers.delete("content-length");
+      headers.delete("content-encoding");
+      headers.delete("etag");
+      headers.delete("last-modified");
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("cache-control", "public, max-age=0, s-maxage=120");
+      return new Response(html, { status: assetResponse.status, headers });
+    }
+
+
+    // Public homepage HTML includes crawlable links to current marketplace listings.
+    // Shared-listing URLs continue through the dedicated preview route below.
+    if (request.method === "GET" && url.pathname === "/" && !url.searchParams.has("listing") && !url.searchParams.has("shared")) {
+      const assetResponse = await env.ASSETS.fetch(new Request(new URL("/", url).toString(), {
+        method: "GET",
+        headers: { Accept: "text/html" }
+      }));
+      if (!assetResponse.ok) return assetResponse;
+
+      let html = await assetResponse.text();
+      try { html = await withPublicMarketplaceListings(env, url, html); } catch {}
       const headers = new Headers(assetResponse.headers);
       headers.delete("content-length");
       headers.delete("content-encoding");

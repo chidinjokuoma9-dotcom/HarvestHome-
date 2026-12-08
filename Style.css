@@ -2163,3 +2163,31 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
 .listing-grid > .listing-card .listing-bottom{
   margin-top:8px;
 }
+
+
+/* Marketplace masonry flow: allow the next listing cards to occupy vertical gaps.
+   CSS columns create independent card heights instead of leaving empty grid-row space.
+   Cards remain in their original DOM order; visually they flow down each column. */
+.listing-grid{
+  display:block !important;
+  column-count:4;
+  column-gap:12px;
+  column-fill:balance;
+}
+.listing-grid > .listing-card{
+  display:inline-block !important;
+  width:100% !important;
+  height:auto !important;
+  margin:0 0 12px !important;
+  vertical-align:top;
+  break-inside:avoid;
+  -webkit-column-break-inside:avoid;
+}
+@media (max-width:950px){
+  .listing-grid{column-count:3;column-gap:10px}
+  .listing-grid > .listing-card{margin-bottom:10px !important}
+}
+@media (max-width:600px){
+  .listing-grid{column-count:2;column-gap:8px}
+  .listing-grid > .listing-card{margin-bottom:8px !important}
+}

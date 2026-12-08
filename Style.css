@@ -2144,3 +2144,22 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
  .hh-partner-visual img{min-height:105px;max-height:115px}
  .hh-partner-visual-tag{right:10px;bottom:9px;padding:6px 9px;font-size:9px}
 }
+
+
+/* Marketplace listing cards: keep each card at its own content height.
+   Grid rows may be as tall as their tallest item, but shorter cards must not stretch
+   to match it. This is presentation-only and leaves listing data/actions untouched. */
+.listing-grid{
+  align-items:start;
+  align-content:start;
+}
+.listing-grid > .listing-card{
+  align-self:start;
+  height:fit-content;
+}
+.listing-grid > .listing-card .listing-body{
+  flex:0 0 auto;
+}
+.listing-grid > .listing-card .listing-bottom{
+  margin-top:8px;
+}

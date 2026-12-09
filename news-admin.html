@@ -19,7 +19,13 @@ textarea{min-height:115px;resize:vertical}.grid{display:grid;grid-template-colum
 .notice{padding:12px 14px;background:#eff6ef;border-radius:9px;white-space:pre-wrap}.notice.error{background:#fff0ed;color:#8f2d20}.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 .review-queue{border:2px solid #efc17e;background:linear-gradient(135deg,#fffaf0,#fff)}.review-queue-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.review-count{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 12px;border-radius:99px;background:#fff0d7;color:#80500c;font-size:18px;font-weight:900}.review-item{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #f0d9b4;background:#fff;border-radius:12px;padding:14px;margin-top:10px}.review-item h3{margin:0 0 5px;font-size:16px}.review-empty{padding:14px;background:#f2f7f2;border-radius:10px;color:#526657}.article{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}.article h3{margin:6px 0}.badge{display:inline-block;border-radius:99px;padding:3px 9px;background:#edf4ed;color:var(--green);font-size:12px;font-weight:800}.badge.published{background:#e6f5e9}.badge.pending_review{background:#fff3df;color:#87500c}.article small{color:#68766c}.help{font-size:13px;color:#68766c}
-.image-preview{display:block;max-width:100%;max-height:220px;object-fit:contain;border:1px solid var(--line);border-radius:10px;margin-top:10px}.staff-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #dce6dc}.hidden{display:none!important}
+.image-preview{display:block;max-width:100%;max-height:220px;object-fit:contain;border:1px solid var(--line);border-radius:10px;margin-top:10px}.staff-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #dce6dc}
+.admin-disclosure{width:100%}.admin-disclosure>summary{list-style:none;cursor:pointer}.admin-disclosure>summary::-webkit-details-marker{display:none}
+.admin-disclosure-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.admin-disclosure-summary h2{margin:4px 0 0;font-size:20px}.disclosure-hint{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-size:13px;font-weight:800;white-space:nowrap}
+.disclosure-hint:after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .18s ease;margin:0 4px 4px}
+.admin-disclosure[open] .disclosure-hint:after{transform:rotate(225deg);margin-top:8px;margin-bottom:0}
+.admin-disclosure-body{padding-top:12px}.hidden{display:none!important}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.span2{grid-column:auto}main{margin-top:18px}}
 </style>
 </head>
@@ -36,10 +42,14 @@ textarea{min-height:115px;resize:vertical}.grid{display:grid;grid-template-colum
 <section id="workspace" class="hidden">
 <div id="setup-message" class="notice hidden" role="status"></div>
 <section id="editorial-audit-panel" class="panel hidden" aria-labelledby="editorial-audit-title">
-  <div class="toolbar" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="eyebrow">AdSense content-quality review</div><h2 id="editorial-audit-title" style="margin:4px 0">Published story audit</h2><p class="muted" style="margin:0">Editorial review flags to help the Admin prioritise updates. These are checks, not automatic judgements about article quality.</p></div>
-    <button id="refresh-editorial-audit" class="secondary" type="button">Refresh audit</button>
-  </div>
+  <details class="admin-disclosure">
+    <summary class="admin-disclosure-summary">
+      <span><span class="eyebrow">AdSense content-quality review</span><h2 id="editorial-audit-title">Published story audit</h2></span>
+      <span class="disclosure-hint">Show / hide</span>
+    </summary>
+    <div class="admin-disclosure-body">
+      <div class="toolbar" style="justify-content:flex-end"><button id="refresh-editorial-audit" class="secondary" type="button">Refresh audit</button></div>
+      <p class="muted" style="margin:0 0 12px">Editorial review flags to help the Admin prioritise updates. These are checks, not automatic judgements about article quality.</p>
   <div class="grid" style="margin-top:14px">
     <div class="notice"><strong>Missing direct source link</strong><div id="audit-missing-source" style="font-size:28px;font-weight:900;color:var(--green)">—</div></div>
     <div class="notice"><strong>Source URL points to HarvestHome</strong><div id="audit-self-source" style="font-size:28px;font-weight:900;color:var(--green)">—</div></div>
@@ -54,11 +64,22 @@ textarea{min-height:115px;resize:vertical}.grid{display:grid;grid-template-colum
     <div class="notice"><strong>Sensitive-topic review — protect people and fairness</strong><ul class="help"><li>Do not expose phone numbers, account details, PINs, OTPs, addresses or other private information.</li><li>Get permission before identifying interviewees or publishing identifiable photos.</li><li>Use neutral language for allegations, crime, conflict, deaths and vulnerable people.</li><li>Do not present an allegation as an established fact or accuse someone without evidence and a fair opportunity to respond where appropriate.</li><li>Avoid sensational headlines and unnecessary graphic detail.</li><li>Check that the headline accurately reflects what the reporting establishes.</li></ul></div>
     </div>
     <p class="help">These are editorial checks, not legal advice or automatic rejection rules. The automated wording flag only asks a human to review the story; it does not mean the story is false, unsafe or unsuitable for AdSense.</p>
+    </div>
+  </details>
 </section>
 <section id="news-readership-panel" class="panel hidden" aria-labelledby="news-readership-title">
-<div class="toolbar" style="justify-content:space-between"><div><div class="eyebrow">Admin only</div><h2 id="news-readership-title" style="margin:4px 0">News readership</h2><p class="muted" style="margin:0">Approximate readers and article views. Repeat visits in the same tab session count once per story.</p></div><button id="refresh-news-stats" class="secondary" type="button">Refresh statistics</button></div>
+<details class="admin-disclosure">
+  <summary class="admin-disclosure-summary">
+    <span><span class="eyebrow">Admin only</span><h2 id="news-readership-title">News readership</h2></span>
+    <span class="disclosure-hint">Show / hide</span>
+  </summary>
+  <div class="admin-disclosure-body">
+    <div class="toolbar" style="justify-content:flex-end"><button id="refresh-news-stats" class="secondary" type="button">Refresh statistics</button></div>
+    <p class="muted" style="margin:0 0 12px">Approximate readers and article views. Repeat visits in the same tab session count once per story.</p>
 <div class="grid" style="margin-top:14px"><div class="notice"><strong>Total article views</strong><div id="news-total-views" style="font-size:30px;font-weight:900;color:var(--green)">—</div></div><div class="notice"><strong>Approx. unique readers</strong><div id="news-unique-readers" style="font-size:30px;font-weight:900;color:var(--green)">—</div></div></div>
 <h3 style="margin-bottom:6px">Most-read articles</h3><div id="news-view-ranking" aria-live="polite"><p class="muted">Loading readership statistics…</p></div><p id="news-stats-message" class="help" role="status"></p>
+  </div>
+</details>
 </section>
 <section id="news-comment-moderation-panel" class="panel review-queue" aria-labelledby="news-comment-moderation-title"><div class="review-queue-head"><div><div class="eyebrow">Newsroom moderation</div><h2 id="news-comment-moderation-title" style="margin:4px 0">Reader Comments</h2><p class="muted" style="margin:0">Comments appear immediately. Review reader reports here and remove inappropriate comments from public view. Hidden comments are retained for moderation records.</p></div><div class="toolbar"><span id="news-comment-queue-count" class="review-count">0</span><button id="refresh-news-comments" class="secondary" type="button">Refresh comments</button></div></div><div id="news-comment-queue" aria-live="polite"><p class="review-empty">Loading reader comments…</p></div><p id="news-comment-queue-message" class="help" role="status"></p></section>
 <section id="review-queue-panel" class="panel review-queue hidden" aria-labelledby="review-queue-title"><div class="review-queue-head"><div><div class="eyebrow">Admin priority</div><h2 id="review-queue-title" style="margin:4px 0">Articles Awaiting Approval</h2><p class="muted" style="margin:0">Review submitted stories here. Nothing becomes public until you approve it.</p></div><span id="review-queue-count" class="review-count">0</span></div><div id="review-queue-list" aria-live="polite"><p class="review-empty">Loading approval queue…</p></div></section>

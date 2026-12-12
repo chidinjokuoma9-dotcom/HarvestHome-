@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
               .update({
                 payment_status: "success",
                 paid_at: paidAt,
-                order_status: "paid_pending_review",
+                order_status: storefrontOrder.order_status === "published" ? "published" : "paid_pending_review",
                 updated_at: new Date().toISOString()
               })
               .eq("id", storefrontOrder.id)

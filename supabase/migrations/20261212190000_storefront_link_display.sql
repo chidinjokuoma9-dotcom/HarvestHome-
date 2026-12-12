@@ -52,8 +52,10 @@ create policy storefront_link_orders_staff_read on public.storefront_link_orders
   for select to authenticated using (public.is_staff());
 
 drop policy if exists storefront_link_orders_staff_update on public.storefront_link_orders;
-create policy storefront_link_orders_staff_update on public.storefront_link_orders
-  for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy storefront_link_orders_admin_update on public.storefront_link_orders
+  for update to authenticated
+  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'Admin'))
+  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'Admin'));
 
 drop policy if exists paystack_storefront_links_public_read on public.paystack_storefront_links;
 create policy paystack_storefront_links_public_read on public.paystack_storefront_links
@@ -79,3 +81,6 @@ create policy paystack_storefront_links_admin_delete on public.paystack_storefro
 grant select, update on public.storefront_link_orders to authenticated;
 grant select on public.paystack_storefront_links to anon, authenticated;
 grant insert, update, delete on public.paystack_storefront_links to authenticated;
+
+grant all on public.storefront_link_orders to service_role;
+grant all on public.paystack_storefront_links to service_role;

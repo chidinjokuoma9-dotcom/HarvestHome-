@@ -2205,7 +2205,7 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
   .dashboard-section .dashboard-nav{
     position:fixed!important;z-index:10020;top:0;left:0;bottom:0;
     display:flex!important;flex-direction:column!important;align-items:stretch;
-    width:min( min( min(86vw,340px),100%),340px)!important;
+    width:min(86vw,340px)!important;
     max-width:86vw!important;height:100dvh;max-height:100dvh;
     padding:22px 16px calc(22px + env(safe-area-inset-bottom));
     overflow-x:hidden!important;overflow-y:auto!important;

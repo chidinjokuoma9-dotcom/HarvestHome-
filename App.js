@@ -2988,3 +2988,52 @@ if(sb){const publicSharedLink=(()=>{const p=new URLSearchParams(window.location.
 })();
 // HarvestHome responsive publish/moderation patch marker
 // free countdown safety fix
+
+/* Show the HarvestHome holiday greeting annually: 20 December–10 January
+   using Nigeria time, independent of the visitor's device timezone. */
+(function(){
+  "use strict";
+  var bannerId="hh-seasonal-holiday-greeting";
+  function nigeriaDateParts(){
+    try{
+      var parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date());
+      var values={};parts.forEach(function(part){if(part.type!=="literal")values[part.type]=Number(part.value)});
+      return values;
+    }catch(error){var now=new Date();return {year:now.getFullYear(),month:now.getMonth()+1,day:now.getDate()}}
+  }
+  function holidayCycle(){
+    var date=nigeriaDateParts();
+    if(date.month===12&&date.day>=20)return {active:true,year:date.year};
+    if(date.month===1&&date.day<=10)return {active:true,year:date.year-1};
+    return {active:false,year:date.year};
+  }
+  function mountHolidayGreeting(){
+    var cycle=holidayCycle(),existing=document.getElementById(bannerId);
+    if(!cycle.active){if(existing)existing.remove();return}
+    var dismissed=false;
+    try{dismissed=localStorage.getItem("hh-holiday-greeting-dismissed")===String(cycle.year)}catch(error){}
+    if(dismissed){if(existing)existing.remove();return}
+    var app=document.getElementById("app");
+    if(!app)return;
+    var header=app.querySelector(".site-header");
+    if(!header)return;
+    if(!existing){
+      existing=document.createElement("aside");
+      existing.id=bannerId;
+      existing.className="hh-seasonal-banner";
+      existing.setAttribute("role","region");
+      existing.setAttribute("aria-label","HarvestHome Christmas and New Year greeting");
+      existing.innerHTML='<div class="hh-seasonal-copy"><span class="hh-seasonal-kicker">Season of joy · gratitude · new beginnings</span><h2>Merry Christmas &amp; Happy New Year!</h2><p>From all of us at HarvestHome — thank you for growing with us. May the season bring peace, joy and fresh opportunities.</p></div><div class="hh-seasonal-emblem" aria-hidden="true">🎄</div><button class="hh-seasonal-close" type="button" aria-label="Close holiday greeting">×</button>';
+      existing.querySelector(".hh-seasonal-close").addEventListener("click",function(){
+        try{localStorage.setItem("hh-holiday-greeting-dismissed",String(cycle.year))}catch(error){}
+        existing.remove();
+      });
+    }
+    if(header.nextElementSibling!==existing)header.insertAdjacentElement("afterend",existing);
+  }
+  mountHolidayGreeting();
+  var observer=new MutationObserver(function(){mountHolidayGreeting()});
+  var appRoot=document.getElementById("app");
+  if(appRoot)observer.observe(appRoot,{childList:true,subtree:true});
+  window.addEventListener("pageshow",mountHolidayGreeting);
+})();

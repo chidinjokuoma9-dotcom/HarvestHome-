@@ -31,15 +31,16 @@ Deno.serve(async (req) => {
     const email = clean(body.email, 200).toLowerCase();
     const businessType = clean(body.business_type, 100);
     const storefrontUrl = clean(body.storefront_url, 500);
+    const linkPlatform = clean(body.link_platform, 80) || "Paystack Storefront";
     const details = clean(body.details, 1200);
 
     if (customerName.length < 2 || businessName.length < 2 || phone.replace(/\D/g, "").length < 7 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || businessType.length < 2 ||
         details.length < 5) throw new Error("Please complete all required contact and business details.");
     let parsedUrl: URL;
-    try { parsedUrl = new URL(storefrontUrl); } catch { throw new Error("Enter your public Paystack Storefront link."); }
+    try { parsedUrl = new URL(storefrontUrl); } catch { throw new Error("Enter your public business link."); }
     if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
-      throw new Error("Your storefront link must be a secure https:// public link.");
+      throw new Error("Your business link must be a secure https:// public link.");
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
     const db = createClient(supabaseUrl, serviceKey);
     const { data: order, error: insertError } = await db.from("storefront_link_orders").insert({
       customer_name: customerName, business_name: businessName, phone, email,
-      business_type: businessType, storefront_url: parsedUrl.toString(), details,
+      business_type: businessType, link_platform: linkPlatform, storefront_url: parsedUrl.toString(), details,
       amount: PRICE_KOBO, currency: "NGN", payment_status: "pending",
       order_status: "awaiting_payment"
     }).select("id").single();
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
           storefront_link_order_id: order.id,
           business_name: businessName,
           custom_fields: [
-            { display_name: "HarvestHome service", variable_name: "service", value: "Paystack Storefront link display — 12 months" },
+            { display_name: "HarvestHome service", variable_name: "service", value: "Business link display — 12 months" },
             { display_name: "Business", variable_name: "business_name", value: businessName },
             { display_name: "Order ID", variable_name: "storefront_link_order_id", value: order.id }
           ]

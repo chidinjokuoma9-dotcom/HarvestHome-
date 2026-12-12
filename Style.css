@@ -2191,3 +2191,41 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
   .listing-grid{column-count:2;column-gap:8px}
   .listing-grid > .listing-card{margin-bottom:8px !important}
 }
+
+
+/* Android/mobile account dashboard: desktop sidebar stays unchanged.
+   On narrow screens the same navigation becomes an accessible left drawer. */
+.dashboard-mobile-toolbar{display:flex;align-items:center;gap:10px}
+.dashboard-menu-trigger{display:none;align-items:center;gap:8px;min-height:42px;padding:9px 13px;border:1px solid rgba(29,87,56,.2);border-radius:10px;background:#fff;color:#1d5738;font-weight:750;cursor:pointer}
+.dashboard-nav-backdrop{display:none}
+@media(max-width:950px){
+  .dashboard-mobile-toolbar{margin-bottom:12px}
+  .dashboard-menu-trigger{display:inline-flex}
+  .dashboard-section > .container.dashboard-layout{display:block;position:relative}
+  .dashboard-section .dashboard-nav{
+    position:fixed!important;z-index:10020;top:0;left:0;bottom:0;
+    display:flex!important;flex-direction:column!important;align-items:stretch;
+    width:min( min( min(86vw,340px),100%),340px)!important;
+    max-width:86vw!important;height:100dvh;max-height:100dvh;
+    padding:22px 16px calc(22px + env(safe-area-inset-bottom));
+    overflow-x:hidden!important;overflow-y:auto!important;
+    border-radius:0 18px 18px 0;background:#fff;
+    box-shadow:12px 0 36px rgba(0,0,0,.18);
+    transform:translateX(-110%);transition:transform .24s ease;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  }
+  .dashboard-layout.mobile-nav-open .dashboard-nav{transform:translateX(0)}
+  .dashboard-section .dashboard-nav button,
+  .dashboard-section .dashboard-nav a{
+    flex:0 0 auto;width:100%;min-height:46px;white-space:normal;
+    text-align:left;justify-content:flex-start;margin:2px 0;
+  }
+  .dashboard-nav-backdrop.is-visible{
+    display:block;position:fixed;z-index:10010;inset:0;width:100%;height:100%;
+    border:0;border-radius:0;background:rgba(12,24,17,.48);cursor:pointer;
+  }
+  body.dashboard-menu-open{overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+  .dashboard-section .dashboard-nav{transition:none}
+}

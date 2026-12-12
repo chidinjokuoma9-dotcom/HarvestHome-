@@ -140,6 +140,43 @@ Deno.serve(async (req) => {
       if (advertisingPaymentError) throw advertisingPaymentError;
 
       if (!advertisingPayment) {
+        const { data: storefrontOrder, error: storefrontOrderError } = await supabase
+          .from("storefront_link_orders")
+          .select("id,amount,currency,payment_status,order_status")
+          .eq("payment_reference", reference)
+          .maybeSingle();
+
+        if (storefrontOrderError) throw storefrontOrderError;
+        if (storefrontOrder) {
+          if (Number(storefrontOrder.amount) !== amount || String(storefrontOrder.currency).toUpperCase() !== String(currency).toUpperCase() || amount !== 515000 || String(currency).toUpperCase() !== "NGN") {
+            throw new Error("Storefront link payment details do not match the HarvestHome order");
+          }
+          if (storefrontOrder.payment_status !== "success") {
+            const paidAt = transaction.paid_at || new Date().toISOString();
+            const { error: storefrontUpdateError } = await supabase
+              .from("storefront_link_orders")
+              .update({
+                payment_status: "success",
+                paid_at: paidAt,
+                order_status: storefrontOrder.order_status === "published" ? "published" : "paid_pending_review",
+                updated_at: new Date().toISOString()
+              })
+              .eq("id", storefrontOrder.id)
+              .eq("payment_reference", reference);
+            if (storefrontUpdateError) throw storefrontUpdateError;
+          }
+          return new Response(JSON.stringify({
+            received: true,
+            success: true,
+            storefront_link_display: true,
+            reference,
+            order_id: storefrontOrder.id,
+            amount,
+            currency,
+            message: "Payment verified; awaiting HarvestHome publication review."
+          }), { status: 200, headers: cors });
+        }
+
         console.warn("Payment record not found:", reference);
         return new Response(
           JSON.stringify({

@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
 
     const paidAt = tx.paid_at || new Date().toISOString();
     const { error: updateError } = await db.from("storefront_link_orders").update({
-      payment_status: "success", paid_at: paidAt, order_status: "paid_pending_review", updated_at: new Date().toISOString()
+      payment_status: "success", paid_at: paidAt, order_status: order.order_status === "published" ? "published" : "paid_pending_review", updated_at: new Date().toISOString()
     }).eq("id", order.id).eq("payment_reference", reference);
     if (updateError) throw updateError;
 

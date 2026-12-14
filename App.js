@@ -472,14 +472,15 @@ async function syncSellerPerformance(){
     perf.recommendations=Number(r.recommendationCount)||0;
   }catch(e){console.warn('Seller performance sync failed',e.message)}
 }
-const isFeatured=id=>state.featuredListings.some(x=>String(x.listing_id)===String(id));
+const isFeatured=id=>state.featuredListings.some(x=>String(x.listing_id)===String(id)&&new Date(x.starts_at)<=new Date()&&new Date(x.ends_at)>new Date());
 
 async function syncFeatured(){
   state.featuredListings=[];
   if(!sb)return;
   try{
-    const now=new Date().toISOString();
-    const {data,error}=await sb.from("featured_listings").select("listing_id,starts_at,ends_at").lte("starts_at",now).gt("ends_at",now);
+    // Keep expired promotion dates available so the listing's paid publication
+    // period can end correctly even after its Featured highlight expires.
+    const {data,error}=await sb.from("featured_listings").select("listing_id,starts_at,ends_at");
     if(error)throw error;
     state.featuredListings=data||[];
   }catch(e){console.warn("Featured listings sync failed",e.message)}

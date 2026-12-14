@@ -2598,21 +2598,35 @@ listingForm?.addEventListener("input",()=>saveListingDraft(listingForm));
 listingForm?.addEventListener("change",()=>saveListingDraft(listingForm));
 }
 function showListingSubmittedConfirmation(title,listingId){
+  let remaining=7,timer=null;
   $("#modalRoot").innerHTML=`<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="listingPublishedTitle">
-    <span class="eyebrow">🎉 Publication successful</span>
-    <h2 id="listingPublishedTitle">Your listing is live!</h2>
-    <p><strong>${esc(title)}</strong> has been published successfully on HarvestHome.</p>
+    <div style="text-align:center;padding:8px 0 2px">
+      <div aria-hidden="true" style="font-size:46px;line-height:1.2">🎉✨🧡</div>
+      <span class="eyebrow">HarvestHome • Successfully published</span>
+      <h2 id="listingPublishedTitle">You're live. Let the buyers find you!</h2>
+      <p><strong>${esc(title)}</strong> is now published on the marketplace.</p>
+    </div>
     <div class="dashboard-callout">
-      <b>Congratulations!</b>
-      <p>Buyers can now discover your listing. You can view the complete listing or return to your seller dashboard.</p>
+      <b>🚀 Your listing journey starts now</b>
+      <p>Buyers can discover your listing. You can check it in My Listings, or add another product, property or opportunity straight away.</p>
+      <small id="listingSuccessCountdown" aria-live="polite">This message will close automatically in 7 seconds.</small>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="outline-btn" id="submittedListings">View My Listing</button>
-      <button class="primary-btn" id="submittedDashboard">Go to My Dashboard</button>
+      <button class="primary-btn" id="submittedCreateAnother">＋ Create another listing</button>
+      <button class="outline-btn" id="submittedListings">View my listing</button>
+      <button class="outline-btn" id="submittedDashboard">My listings</button>
     </div>
   </div></div>`;
-  $("#submittedListings")?.addEventListener("click",()=>openListingDetails(listingId));
-  $("#submittedDashboard")?.addEventListener("click",close);
+  const finish=()=>{if(timer)clearInterval(timer);timer=null;close()};
+  $("#submittedCreateAnother")?.addEventListener("click",()=>{finish();listingModal()});
+  $("#submittedListings")?.addEventListener("click",()=>{if(timer)clearInterval(timer);timer=null;openListingDetails(listingId)});
+  $("#submittedDashboard")?.addEventListener("click",finish);
+  timer=setInterval(()=>{
+    remaining--;
+    const note=$("#listingSuccessCountdown");
+    if(note)note.textContent=remaining>0?`This message will close automatically in ${remaining} second${remaining===1?"":"s"}.`:"Closing…";
+    if(remaining<=0)finish();
+  },1000);
 }
 
 function uploadListingMediaWithProgress(bucket,path,file,onProgress){return new Promise(async(resolve,reject)=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("Your session expired. Please sign in again.");const url=C.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");const xhr=new XMLHttpRequest();xhr.open("POST",url,true);xhr.setRequestHeader("Authorization","Bearer "+token);xhr.setRequestHeader("apikey",C.SUPABASE_ANON_KEY);xhr.setRequestHeader("x-upsert","false");const body=new FormData();body.append("cacheControl","31536000");body.append("",file,file.name||"upload");xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100))};xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve(true);else{let msg="Media upload failed.";try{const response=JSON.parse(xhr.responseText);msg=response.message||response.error||msg}catch{}reject(new Error(msg))}};xhr.onerror=()=>reject(new Error("Network error while uploading media."));xhr.onabort=()=>reject(new Error("Media upload was cancelled."));xhr.send(body)}catch(err){reject(err)}})}

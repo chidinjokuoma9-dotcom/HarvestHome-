@@ -20,11 +20,27 @@
 @keyframes storeCardIn{from{opacity:0;transform:translateY(20px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes storeGlow{0%,55%{transform:translateX(-100%);opacity:0}65%{opacity:1}100%{transform:translateX(100%);opacity:0}}
 @keyframes storeBadge{0%,100%{box-shadow:0 0 0 0 #72bd8230}50%{box-shadow:0 0 0 5px #72bd820d}}\n@keyframes storePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}\n@keyframes storeBadgeScale{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}\n.section-head h2{transform-origin:left center;animation:storeTitlePulse 3.8s ease-in-out 1.2s infinite}\n@keyframes storeTitlePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+
+/* Android phones: three compact listing cards per row in each partner storefront. */
+@media(max-width:600px){
+ body.android-device .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ body.android-device .listing{min-width:0;border-radius:11px}
+ body.android-device .photo{height:82px;font-size:25px}
+ body.android-device .listing-body{padding:8px}
+ body.android-device .pill{font-size:8px;padding:3px 5px;line-height:1.25}
+ body.android-device .listing h3{font-size:12px;line-height:1.25;margin:6px 0 3px;overflow-wrap:anywhere}
+ body.android-device .location{font-size:9px;line-height:1.3;overflow-wrap:anywhere}
+ body.android-device .price{font-size:12px;margin:6px 0}
+ body.android-device .desc{font-size:9px;line-height:1.3}
+ body.android-device .view{font-size:9px;line-height:1.25;padding-top:8px;gap:3px}
+}
+
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style></head><body><main class="wrap"><div class="top"><a class="brand" href="/">🌿 HarvestHome</a><a href="/partners">← All partners</a></div><div id="page"><div class="empty" style="margin-top:18px">Loading partner storefront…</div></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/Config.js?v=partnerstorefront1"></script>
 <script>
 (function(){
+ if(/Android/i.test(navigator.userAgent||''))document.body.classList.add('android-device');
  const root=document.getElementById('page'),params=new URLSearchParams(location.search),slug=params.get('slug')||'';
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const safeUrl=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};

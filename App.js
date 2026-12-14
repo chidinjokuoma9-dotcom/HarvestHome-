@@ -1154,40 +1154,85 @@ async function stopMarketplacePresence(){
   marketplaceOnlineSellers.clear();updateMarketplacePresenceUI();
 }
 function card(l){
-  let u=user(),f=json(KEYS.favourites,{}),fav=u&&(f[u.email]||[]).includes(l.id);
-  const sellerOnline=!!l.seller_id&&marketplaceOnlineSellers.has(String(l.seller_id));
+  const u=user(),f=json(KEYS.favourites,{}),fav=u&&(f[u.email]||[]).includes(l.id);
   const imgs=(l.images||[]).filter(x=>x&&x.data);
   const img=imgs[0]?.data;
-  const thumbs=imgs.slice(1).map((x,i)=>`<button type="button" data-media-open="${esc(l.id)}" data-media-index="${i+1}" style="border:0;padding:0;background:none;cursor:zoom-in"><img src="${esc(x.data)}" alt="${esc(l.title)} photo ${i+2}" loading="lazy" decoding="async" style="width:72px;height:56px;object-fit:cover;border:2px solid #fff;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.18);background:#eee"></button>`).join("");
-  const mediaCount=imgs.length+(l.video?1:0);
   const fallbackIcon=l.emoji||({Houses:"🏠",Land:"🌍",Equipment:"🚜","Farm Produce":"🌾"}[l.category]||"📦");
   const featuredListing=isFeatured(l.id);
-  const featuredDescription=String(l.description||"").trim();
-  const showFeaturedReadMore=featuredDescription.length>45;
   return `<article class="listing-card${featuredListing?" is-featured":""}" data-view-listing="${esc(l.id)}">
     <div class="listing-image ${slug(l.category)}" style="padding:0;overflow:hidden;position:relative">
       ${l.is_sold?'<span class="hh-sold-badge" style="position:absolute;top:12px;left:12px;z-index:8;background:#991b1b;color:#fff;padding:7px 12px;border-radius:7px;font-size:12px;font-weight:900;letter-spacing:.08em;box-shadow:0 2px 8px rgba(0,0,0,.2)">SOLD</span>':""}
-      ${img?`<button type="button" data-media-open="${esc(l.id)}" data-media-index="0" style="display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in"><img src="${esc(img)}" alt="${esc(l.title)}" loading="lazy" decoding="async" style="width:100%;height:220px;object-fit:cover;display:block"></button>`:`<div style="height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#f5f7f2,#e9efe6);color:#49634f;text-align:center"><span style="font-size:54px">${fallbackIcon}</span><b style="font-size:14px">Photo not available</b><small style="opacity:.75">Seller has not uploaded a photo yet</small></div>`}
-      <button class="heart ${fav?"active":""}" data-fav="${l.id}">${fav?"♥":"♡"}</button>
-      <span class="mode-pill">${esc(l.mode)}</span>${featuredListing?`<span class="hh-featured-ribbon">★ FEATURED</span>`:""}
+      ${img?`<img src="${esc(img)}" alt="${esc(l.title)}" loading="lazy" decoding="async" style="width:100%;height:220px;object-fit:cover;display:block">`:`<div style="height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#f5f7f2,#e9efe6);color:#49634f;text-align:center"><span style="font-size:54px">${fallbackIcon}</span><b style="font-size:14px">Photo not available</b></div>`}
+      <button class="heart ${fav?"active":""}" data-fav="${esc(l.id)}" aria-label="${fav?"Remove from":"Add to"} favourites">${fav?"♥":"♡"}</button>
+      <span class="mode-pill">${esc(l.mode||"Sale")}</span>${featuredListing?'<span class="hh-featured-ribbon">★ FEATURED</span>':""}
     </div>
-    ${thumbs?`<div style="display:flex;gap:8px;padding:10px 12px 0;overflow-x:auto;background:#fff;border-bottom:1px solid #eee">${thumbs}</div>`:""}
     <div class="listing-body">
-      <span class="listing-category">${esc(displayCategory(l.category))}</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span class="listing-category">${esc(displayCategory(l.category))}</span>
+        ${l.sellerVerified?'<span class="trust-badge verified">✓ Verified seller</span>':""}
+      </div>
       <h3>${esc(l.title)}</h3>
       <p class="location">📍 ${esc(l.location)} · ${esc(l.country)}</p>
-      <div class="seller-trust-row"><p class="seller-line">👤 ${esc(l.seller||'HarvestHome Seller')}</p>${l.partnerStorefrontSlug?'<a class="trust-badge" style="background:#e8f6ec;color:#176b3b;text-decoration:none" href="/partner-storefront.html?slug='+encodeURIComponent(l.partnerStorefrontSlug)+'">🤝 Official Partner</a>':''}<span class="hh-listing-presence ${sellerOnline?"is-online":"is-offline"}" data-seller-presence="${esc(l.seller_id||"")}" data-presence-listing="${esc(l.id)}" aria-live="polite"><span class="hh-presence-dot" aria-hidden="true"></span>${sellerOnline?"Seller Online":"Seller Offline"}</span>${l.sellerVerified?`<span class="trust-badge verified">✓ Verified seller</span>`:""}${l.professionalSeller?`<span class="trust-badge pro">🏆 Verified Professional</span>`:""}</div>
-      <div class="listing-description-wrap" style="overflow:visible">${showFeaturedReadMore?'<p class="description featured-description" style="display:block!important;max-height:4.35em!important;overflow:hidden!important;margin-bottom:4px;line-height:1.45em!important">':'<p class="description">' }${esc(l.description)}</p>${showFeaturedReadMore?'<button type="button" class="featured-read-more" data-featured-readmore aria-expanded="false" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important;flex:none!important;width:max-content!important;min-width:84px!important;min-height:30px!important;height:auto!important;margin:7px 0 3px!important;padding:5px 2px!important;border:0!important;background:transparent!important;color:#176b3b!important;font-size:13px!important;line-height:1.4!important;font-weight:800!important;text-decoration:underline!important;cursor:pointer!important">Read more</button>':""}</div>
-      <div class="listing-bottom"><strong>${money(l.price,l.currency||countryInfo().currency)}</strong><span>${l.views||0} views</span></div>
-      ${l.video?`<button type="button" data-media-open="${esc(l.id)}" data-media-index="${imgs.length}" style="margin:12px 0;width:100%;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#000;cursor:zoom-in;padding:0">
-        <video muted playsinline preload="metadata" src="${esc(l.video.data)}" style="width:100%;max-height:260px;display:block;pointer-events:none"></video>
-        <div style="padding:7px 10px;background:#fff;font-size:12px;font-weight:600;text-align:left">🎥 Listing video · Tap to view larger</div>
-      </button>`:""}
-      ${mediaCount>1?`<small style="display:block;margin:6px 0;color:#667085">${imgs.length} photos${l.video?" + 1 video":""} · Tap any media to view larger</small>`:""}
-      <div class="listing-actions">${l.contact_phone?`<a class="outline-btn full" href="tel:${esc(String(l.contact_phone).replace(/[^0-9+]/g,""))}" aria-label="Call ${esc(l.seller||"seller")}">📞 Call seller</a>`:""}<button class="outline-btn full" data-contact="${esc(l.id)}" data-contact-label="${esc(l.id)}">${sellerOnline?"Chat seller":"Drop a message"}</button><button class="ghost-btn full" data-recommend="${esc(l.id)}">⭐ Recommend seller</button>${l.seller_id?`<button class="ghost-btn full" data-seller-reviews="${esc(l.seller_id)}" data-seller-name="${esc(l.seller||"HarvestHome Seller")}">★ Seller reviews & ratings</button>`:""}<button class="ghost-btn full" data-share-social="${esc(l.id)}">↗ Share listing</button><button class="ghost-btn full" data-report-listing="${esc(l.id)}">⚑ Report listing</button><div class="media-links"><a target="_blank" rel="noopener" href="${mapURL(l)}">📍 Map</a></div></div>
+      <div class="listing-bottom"><strong>${money(l.price,l.currency||countryInfo().currency)}</strong>${imgs.length||l.video?'<span>📷 '+(imgs.length+(l.video?1:0))+' media</span>':""}</div>
+      <button type="button" class="primary-btn full" data-view-details="${esc(l.id)}" style="margin-top:12px">View Details</button>
     </div>
   </article>`;
 }
+
+function openListingDetails(listingId){
+  const l=listings().find(x=>String(x.id)===String(listingId));
+  if(!l){toast("This listing is no longer available.",true);return}
+  const imgs=(l.images||[]).filter(x=>x&&x.data);
+  const sellerOnline=!!l.seller_id&&marketplaceOnlineSellers.has(String(l.seller_id));
+  const gallery=imgs.length
+    ? imgs.map((item,index)=>`<button type="button" data-detail-media="${index}" style="padding:0;border:0;border-radius:10px;overflow:hidden;background:#f3f5f1;cursor:zoom-in"><img src="${esc(item.data)}" alt="${esc(l.title)} photo ${index+1}" loading="lazy" style="display:block;width:100%;height:120px;object-fit:cover"></button>`).join("")
+    : '<div class="dashboard-callout">📷 No photographs have been added to this listing.</div>';
+  const phone=l.contact_phone?String(l.contact_phone).replace(/[^0-9+]/g,""):"";
+  $("#modalRoot").innerHTML=`<div class="modal-backdrop" style="z-index:999"><div class="modal wide" style="max-width:900px;max-height:90vh;overflow:auto">
+    <button class="modal-close" data-close aria-label="Close">×</button>
+    <span class="eyebrow">${esc(displayCategory(l.category))} · ${esc(l.mode||"Sale")}</span>
+    <h2 style="margin:8px 36px 8px 0">${esc(l.title)}</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px">
+      ${l.is_sold?'<span class="status-pill rejected">Sold</span>':""}
+      ${isFeatured(l.id)?'<span class="trust-badge">★ Featured</span>':""}
+      ${l.sellerVerified?'<span class="trust-badge verified">✓ Verified seller</span>':""}
+      ${l.professionalSeller?'<span class="trust-badge pro">🏆 Verified Professional Seller</span>':""}
+      ${l.partnerStorefrontSlug?'<a class="trust-badge" href="/partner-storefront.html?slug='+encodeURIComponent(l.partnerStorefrontSlug)+'">🤝 Official Partner</a>':""}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0">${gallery}</div>
+    ${l.video?.data?`<video controls playsinline preload="metadata" src="${esc(l.video.data)}" style="width:100%;max-height:360px;border-radius:12px;background:#111;margin:8px 0"></video>`:""}
+    <div class="dashboard-callout" style="margin:14px 0">
+      <div style="font-size:24px;font-weight:900;color:#176b3b">${money(l.price,l.currency||countryInfo().currency)}</div>
+      <div style="margin-top:6px">📍 ${esc(l.location)} · ${esc(l.country)}</div>
+      <div style="margin-top:4px">${esc(l.mode||"Sale")} · ${esc(l.category||"Listing")}</div>
+    </div>
+    <h3>About this listing</h3>
+    <p style="white-space:pre-line;line-height:1.7">${esc(l.description||"No description provided.")}</p>
+    <hr style="border:0;border-top:1px solid #e5e7eb;margin:18px 0">
+    <h3>Seller information</h3>
+    <p>👤 <strong>${esc(l.seller||"HarvestHome Seller")}</strong></p>
+    <p><span class="hh-listing-presence ${sellerOnline?"is-online":"is-offline"}"><span class="hh-presence-dot"></span>${sellerOnline?"Seller Online":"Seller Offline"}</span></p>
+    ${l.sellerVerified?'<p class="trust-badge verified">✓ Verified seller</p>':""}
+    ${l.professionalSeller?'<p class="trust-badge pro">🏆 Verified Professional Seller</p>':""}
+    <div class="listing-actions" style="margin-top:16px">
+      ${phone?`<a class="primary-btn full" href="tel:${esc(phone)}">📞 Call Seller</a>`:""}
+      <button type="button" class="outline-btn full" data-detail-contact>${sellerOnline?"Chat Seller":"Message Seller"}</button>
+      <button type="button" class="ghost-btn full" data-detail-share>↗ Share Listing</button>
+      ${l.seller_id?`<button type="button" class="ghost-btn full" data-detail-reviews>★ Seller Reviews & Ratings</button>`:""}
+      <button type="button" class="ghost-btn full" data-detail-report>⚑ Report Listing</button>
+      <a class="ghost-btn full" target="_blank" rel="noopener" href="${mapURL(l)}">📍 View Location on Map</a>
+    </div>
+    <small class="demo-note" style="display:block;margin-top:12px">Contact details are shown only when the seller has chosen to make their phone number public.</small>
+  </div></div>`;
+  $("#modalRoot [data-close]")?.addEventListener("click",close);
+  $("#modalRoot .modal-backdrop")?.addEventListener("click",e=>{if(e.target.classList.contains("modal-backdrop"))close()});
+  queryAll("[data-detail-media]").forEach(btn=>btn.addEventListener("click",()=>openListingMediaViewer(l.id,Number(btn.dataset.detailMedia||0))));
+  $("#modalRoot [data-detail-contact]")?.addEventListener("click",()=>contact(l.id));
+  $("#modalRoot [data-detail-share]")?.addEventListener("click",()=>shareListingSocial(l.id));
+  $("#modalRoot [data-detail-reviews]")?.addEventListener("click",()=>openSellerReviews(l.seller_id,l.seller||"HarvestHome Seller"));
+  $("#modalRoot [data-detail-report]")?.addEventListener("click",()=>reportListing(l.id));
+}
+
 function empty(){return `<div class="empty-state"><div>🔎</div><h3>No matching listings</h3><p>Try another market, location or search.</p><button class="primary-btn" data-a="clear">Clear filters</button></div>`}
 function footer(){return `<footer><div class="container footer-grid"><div><div class="footer-brand"><img src="/favicon.svg?v=2" alt=""> <span>HarvestHome</span></div><p>The international marketplace for property, products and farm produce.</p></div><div><b>Markets</b>${C.SUPPORTED_COUNTRIES.slice(0,4).map(x=>`<button data-country="${esc(x.name)}">${flag(x.code)} ${esc(x.name)}</button>`).join("")}</div><div><b>HarvestHome</b><a href="/about.html">About & rewards</a><a href="/news-insights.html">📰 News &amp; Insights</a><a href="/partners.html">🤝 Official Partners</a><a href="/user-guide.html">📘 Buyer &amp; Seller User Guide</a><a href="/partnerships.html">Partnerships</a><button data-scroll="how">How it works</button><a href="/advertise.html" style="color:#0066ff;font-weight:800;">Advertise With Us</a><a href="/terms.html">Terms & Conditions</a><a href="/privacy.html">Privacy Policy</a><a href="/content-safety.html">Content & Safety Policy</a></div><div><b>Support</b><a href="mailto:${SUPPORT_EMAIL}?subject=HarvestHome%20Complaint%20or%20Enquiry">Complaints & enquiries</a><small>${esc(SUPPORT_EMAIL)}</small></div><div><b>Account</b><button data-a="login">Login</button><button data-a="signup">Create account</button></div></div><div class="container footer-bottom">© ${new Date().getFullYear()} HarvestHome · International marketplace · <a href="mailto:${SUPPORT_EMAIL}?subject=HarvestHome%20Complaint%20or%20Enquiry">Complaints & enquiries</a></div></footer>`}
 
@@ -2321,7 +2366,7 @@ if(homiLauncher){
 }
 $("#homiClose")?.addEventListener("click",()=>{if(homiPanel)homiPanel.hidden=true;homiLauncher?.setAttribute("aria-expanded","false")});$("#homiForm")?.addEventListener("submit",e=>{e.preventDefault();const input=$("#homiInput");const question=String(input?.value||"").trim();if(!question)return;homiAddMessage(question,"user");if(input)input.value="";setTimeout(()=>homiAddMessage(homiReply(question),"bot"),120)});queryAll("[data-homi-quick]").forEach(btn=>btn.addEventListener("click",()=>{const q=btn.dataset.homiQuick||"";homiAddMessage(q,"user");setTimeout(()=>homiAddMessage(homiReply(q),"bot"),120)}));queryAll("[data-menu-toggle]").forEach(btn=>btn.addEventListener("click",e=>{e.stopPropagation();const menu=$("#siteMenu");if(!menu)return;const opening=menu.hidden;menu.hidden=!opening;btn.setAttribute("aria-expanded",String(opening));btn.setAttribute("aria-label",opening?"Close website menu":"Open website menu")}));queryAll("[data-menu-close]").forEach(link=>link.addEventListener("click",()=>{const menu=$("#siteMenu"),toggle=$("[data-menu-toggle]");if(menu)menu.hidden=true;if(toggle){toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open website menu")}}));queryAll("[data-a]").forEach(e=>e.onclick=()=>act(e.dataset.a));queryAll("[data-terms]").forEach(e=>e.onclick=termsModal);queryAll("[data-privacy]").forEach(e=>e.onclick=privacyModal);queryAll("[data-content-policy]").forEach(e=>e.onclick=contentPolicyModal);queryAll("[data-pay-listing]").forEach(e=>e.onclick=()=>paymentModal(e.dataset.payListing));queryAll("[data-scroll]").forEach(e=>e.onclick=()=>document.getElementById(e.dataset.scroll)?.scrollIntoView({behavior:"smooth"}));
 $("#countryTop")?.addEventListener("change",e=>switchCountry(e.target.value));$("#profilePhotoInput")?.addEventListener("change",e=>uploadProfilePhoto(e.target.files[0]));$("#profileForm")?.addEventListener("submit",saveProfile);$("#countryFilter")?.addEventListener("change",e=>switchCountry(e.target.value));$("#locationFilter")?.addEventListener("change",e=>{state.location=e.target.value;render()});$("#categoryFilter")?.addEventListener("change",e=>{state.category=e.target.value;render()});$("#modeFilter")?.addEventListener("change",e=>{state.mode=e.target.value;render()});$("#sortFilter")?.addEventListener("change",e=>{state.sort=e.target.value;render()});$("#priceMinFilter")?.addEventListener("change",e=>{state.priceMin=e.target.value;render()});$("#priceMaxFilter")?.addEventListener("change",e=>{state.priceMax=e.target.value;render()});
-$("#searchInput")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();state.search=e.target.value;render();scrollToMarketplaceResults()}});queryAll("[data-cat]").forEach(e=>e.onclick=()=>{state.category=e.dataset.cat;render();scrollToMarketplaceResults()});queryAll("[data-view-listing]").forEach(e=>recordListingView(e.dataset.viewListing));queryAll("[data-featured-readmore]").forEach(btn=>btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const wrap=btn.closest(".listing-description-wrap"),description=wrap?.querySelector(".featured-description");if(!description)return;const expanded=btn.getAttribute("aria-expanded")==="true";if(expanded){description.style.setProperty("display","block","important");description.style.setProperty("max-height","4.35em","important");description.style.setProperty("overflow","hidden","important");}else{description.style.setProperty("display","block","important");description.style.setProperty("max-height","none","important");description.style.setProperty("overflow","visible","important");}btn.setAttribute("aria-expanded",String(!expanded));btn.textContent=expanded?"Read more":"Read less"}));queryAll("[data-media-open]").forEach(e=>e.addEventListener("click",x=>{x.preventDefault();x.stopPropagation();x.stopImmediatePropagation();openListingMediaViewer(e.dataset.mediaOpen,Number(e.dataset.mediaIndex||0))}));queryAll("[data-country]").forEach(e=>e.onclick=()=>switchCountry(e.dataset.country));queryAll("[data-fav]").forEach(e=>e.onclick=x=>{x.stopPropagation();fav(e.dataset.fav)});queryAll("[data-contact]").forEach(e=>e.onclick=()=>contact(e.dataset.contact));queryAll("[data-recommend]").forEach(e=>e.onclick=()=>recommendSeller(e.dataset.recommend));queryAll("[data-seller-reviews]").forEach(e=>e.onclick=()=>openSellerReviews(e.dataset.sellerReviews,e.dataset.sellerName||"HarvestHome Seller"));queryAll("[data-share-social]").forEach(e=>e.onclick=x=>{x.stopPropagation();shareListingSocial(e.dataset.shareSocial)});
+$("#searchInput")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();state.search=e.target.value;render();scrollToMarketplaceResults()}});queryAll("[data-cat]").forEach(e=>e.onclick=()=>{state.category=e.dataset.cat;render();scrollToMarketplaceResults()});queryAll("[data-view-listing]").forEach(e=>recordListingView(e.dataset.viewListing));queryAll("[data-view-details]").forEach(e=>e.addEventListener("click",x=>{x.preventDefault();x.stopPropagation();openListingDetails(e.dataset.viewDetails)}));queryAll("[data-featured-readmore]").forEach(btn=>btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const wrap=btn.closest(".listing-description-wrap"),description=wrap?.querySelector(".featured-description");if(!description)return;const expanded=btn.getAttribute("aria-expanded")==="true";if(expanded){description.style.setProperty("display","block","important");description.style.setProperty("max-height","4.35em","important");description.style.setProperty("overflow","hidden","important");}else{description.style.setProperty("display","block","important");description.style.setProperty("max-height","none","important");description.style.setProperty("overflow","visible","important");}btn.setAttribute("aria-expanded",String(!expanded));btn.textContent=expanded?"Read more":"Read less"}));queryAll("[data-media-open]").forEach(e=>e.addEventListener("click",x=>{x.preventDefault();x.stopPropagation();x.stopImmediatePropagation();openListingMediaViewer(e.dataset.mediaOpen,Number(e.dataset.mediaIndex||0))}));queryAll("[data-country]").forEach(e=>e.onclick=()=>switchCountry(e.dataset.country));queryAll("[data-fav]").forEach(e=>e.onclick=x=>{x.stopPropagation();fav(e.dataset.fav)});queryAll("[data-contact]").forEach(e=>e.onclick=()=>contact(e.dataset.contact));queryAll("[data-recommend]").forEach(e=>e.onclick=()=>recommendSeller(e.dataset.recommend));queryAll("[data-seller-reviews]").forEach(e=>e.onclick=()=>openSellerReviews(e.dataset.sellerReviews,e.dataset.sellerName||"HarvestHome Seller"));queryAll("[data-share-social]").forEach(e=>e.onclick=x=>{x.stopPropagation();shareListingSocial(e.dataset.shareSocial)});
 queryAll("[data-report-listing]").forEach(e=>e.onclick=x=>{x.stopPropagation();reportListing(e.dataset.reportListing)});
 queryAll("[data-resubmit-docs]").forEach(e=>e.onclick=x=>{x.stopPropagation();resubmitListingDocuments(e.dataset.resubmitDocs)});
 queryAll("[data-compliance-doc-view]").forEach(e=>e.onclick=()=>openComplianceDocument(e.dataset.complianceDocView));
@@ -2540,22 +2585,21 @@ listingForm?.addEventListener("input",()=>saveListingDraft(listingForm));
 listingForm?.addEventListener("change",()=>saveListingDraft(listingForm));
 }
 function showListingSubmittedConfirmation(title,listingId){
-  $("#modalRoot").innerHTML=`<div class="modal-backdrop"><div class="modal">
-    <span class="eyebrow">Listing received</span>
-    <h2>Your listing is now published</h2>
-    <p><strong>${esc(title)}</strong> is now <b>public for 48 hours</b>.</p>
+  $("#modalRoot").innerHTML=`<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="listingPublishedTitle">
+    <span class="eyebrow">🎉 Publication successful</span>
+    <h2 id="listingPublishedTitle">Your listing is live!</h2>
+    <p><strong>${esc(title)}</strong> has been published successfully on HarvestHome.</p>
     <div class="dashboard-callout">
-      <b>Your free listing is live.</b>
-      <p>Your free listing is publicly visible now. A moderator can still review and remove it if it is not suitable for HarvestHome.</p>
+      <b>Congratulations!</b>
+      <p>Buyers can now discover your listing. You can view the complete listing or return to your seller dashboard.</p>
     </div>
-    <p>You can safely log out now. We have also saved a notification in your account.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="outline-btn" id="submittedListings">View My Listing</button>
-      <button class="primary-btn" id="submittedLogout">Log out</button>
+      <button class="primary-btn" id="submittedDashboard">Go to My Dashboard</button>
     </div>
   </div></div>`;
-  $("#submittedListings")?.addEventListener("click",()=>{close();state.dashboardTab="listings";state.view="dashboard";render()});
-  $("#submittedLogout")?.addEventListener("click",()=>act("logout"));
+  $("#submittedListings")?.addEventListener("click",()=>openListingDetails(listingId));
+  $("#submittedDashboard")?.addEventListener("click",close);
 }
 
 function uploadListingMediaWithProgress(bucket,path,file,onProgress){return new Promise(async(resolve,reject)=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("Your session expired. Please sign in again.");const url=C.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");const xhr=new XMLHttpRequest();xhr.open("POST",url,true);xhr.setRequestHeader("Authorization","Bearer "+token);xhr.setRequestHeader("apikey",C.SUPABASE_ANON_KEY);xhr.setRequestHeader("x-upsert","false");const body=new FormData();body.append("cacheControl","31536000");body.append("",file,file.name||"upload");xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100))};xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve(true);else{let msg="Media upload failed.";try{const response=JSON.parse(xhr.responseText);msg=response.message||response.error||msg}catch{}reject(new Error(msg))}};xhr.onerror=()=>reject(new Error("Network error while uploading media."));xhr.onabort=()=>reject(new Error("Media upload was cancelled."));xhr.send(body)}catch(err){reject(err)}})}
@@ -2768,6 +2812,7 @@ try{
   ?'<div class="dashboard-callout"><b>Documents submitted for review ✓</b><p>Your listing is saved but will remain private until HarvestHome reviews and approves the supporting documents. A successful payment does not replace document review.</p></div>'
   :'<div class="dashboard-callout"><b>All uploads complete — 100% ✓</b><p>Every selected photo and video has finished uploading. Your free listing is now public for 48 hours. Paid Featured promotions require moderator approval.</p></div>';
  try{localStorage.removeItem(HH_LISTING_DRAFT_KEY)}catch{}
+ const completedListingForm=$("#listingForm");if(completedListingForm){completedListingForm.reset();completedListingForm.removeAttribute("data-listing-id")}
  if(!resumeId&&!requiresCompliance){
   const saved=await createNotification(authUser.id,"listing_published","Listing published",'Your free listing "'+d.title+'" is now public for 48 hours. A moderator may block or remove it if necessary.',row.id);
   if(saved)await syncNotifications();

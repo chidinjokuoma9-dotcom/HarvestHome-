@@ -17,6 +17,26 @@
 @keyframes partnerCardIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes partnerShine{0%,55%{left:-45%;opacity:0}65%{opacity:1}100%{left:125%;opacity:0}}
 @keyframes partnerBadge{0%,100%{box-shadow:0 0 0 0 #72bd8230}50%{box-shadow:0 0 0 5px #72bd820d}}\n@keyframes partnerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}\n@keyframes partnerBadgeScale{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}\n.section-head h2{transform-origin:left center;animation:partnerTextPulse 3.8s ease-in-out 1.2s infinite}\n@keyframes partnerTextPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+
+/* Android phones: show three partner cards per row without changing iOS or desktop. */
+.android-device @media-placeholder{}
+@media(max-width:600px){
+ body.android-device .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ body.android-device .partner{min-width:0;border-radius:12px}
+ body.android-device .cover{height:76px}
+ body.android-device .body{padding:8px}
+ body.android-device .identity{gap:5px;margin-top:-25px;flex-wrap:wrap}
+ body.android-device .logo{width:42px;height:42px;border-width:3px;border-radius:11px}
+ body.android-device .logo.placeholder{font-size:19px}
+ body.android-device .badge{font-size:8px;padding:3px 5px;gap:2px}
+ body.android-device .partner h3{font-size:13px;line-height:1.25;margin:8px 0 4px;overflow-wrap:anywhere}
+ body.android-device .tagline{font-size:10px;line-height:1.3;margin-bottom:6px;overflow-wrap:anywhere}
+ body.android-device .partner .body>p:not(.tagline){font-size:10px;line-height:1.35;margin:5px 0;overflow-wrap:anywhere}
+ body.android-device .meta{font-size:9px;gap:3px;margin:7px 0}
+ body.android-device .open{font-size:10px;line-height:1.3;padding-top:8px;gap:3px}
+ body.android-device .section-head{margin-top:26px}
+}
+
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style></head><body><main class="wrap"><a class="brand" href="/">🌿 HarvestHome</a>
 <section class="hero"><span class="eyebrow">🤝 The HarvestHome partner network</span><h1>Meet businesses growing with us.</h1><p>Discover approved partner businesses, explore what they offer and visit their dedicated storefronts. Their approved marketplace listings are also available through our regular categories and search.</p><div class="actions"><a class="btn" href="/">Explore marketplace →</a><a class="btn alt" href="/partnerships.html">Become a partner</a></div></section>
@@ -26,6 +46,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/Config.js?v=partnerstorefront1"></script>
 <script>
 (function(){
+ if(/Android/i.test(navigator.userAgent||''))document.body.classList.add('android-device');
  const root=document.getElementById('partners'),count=document.getElementById('count');
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const safeUrl=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};

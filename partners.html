@@ -19,7 +19,6 @@
 @keyframes partnerBadge{0%,100%{box-shadow:0 0 0 0 #72bd8230}50%{box-shadow:0 0 0 5px #72bd820d}}\n@keyframes partnerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}\n@keyframes partnerBadgeScale{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}\n.section-head h2{transform-origin:left center;animation:partnerTextPulse 3.8s ease-in-out 1.2s infinite}\n@keyframes partnerTextPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 
 /* Android phones: show three partner cards per row without changing iOS or desktop. */
-.android-device @media-placeholder{}
 @media(max-width:600px){
  body.android-device .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  body.android-device .partner{min-width:0;border-radius:12px}

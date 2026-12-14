@@ -2812,6 +2812,7 @@ try{
   ?'<div class="dashboard-callout"><b>Documents submitted for review ✓</b><p>Your listing is saved but will remain private until HarvestHome reviews and approves the supporting documents. A successful payment does not replace document review.</p></div>'
   :'<div class="dashboard-callout"><b>All uploads complete — 100% ✓</b><p>Every selected photo and video has finished uploading. Your free listing is now public for 48 hours. Paid Featured promotions require moderator approval.</p></div>';
  try{localStorage.removeItem(HH_LISTING_DRAFT_KEY)}catch{}
+ const completedListingForm=$("#listingForm");if(completedListingForm){completedListingForm.reset();completedListingForm.removeAttribute("data-listing-id")}
  if(!resumeId&&!requiresCompliance){
   const saved=await createNotification(authUser.id,"listing_published","Listing published",'Your free listing "'+d.title+'" is now public for 48 hours. A moderator may block or remove it if necessary.',row.id);
   if(saved)await syncNotifications();

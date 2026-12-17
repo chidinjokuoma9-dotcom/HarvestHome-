@@ -8,8 +8,6 @@ self.addEventListener("push", event => {
   const title = String(payload.title || "HarvestHome");
   const options = {
     body: String(payload.body || "You have a new update on HarvestHome."),
-    icon: "/app-icon-192.svg",
-    badge: "/app-icon-192.svg",
     tag: String(payload.tag || "harvesthome-update"),
     renotify: false,
     data: { url: safeUrl(payload.url) }

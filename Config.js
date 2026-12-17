@@ -10,6 +10,7 @@ window.HARVESTHOME_CONFIG = {
     FEATURED_LISTINGS_ENABLED: true
   },
   SUPABASE_URL: "https://dbariugnwgzbhxvtbcpz.supabase.co",
+  PUSH_VAPID_PUBLIC_KEY: "", // Add the VAPID public key after generating the key pair; never place the private key here.
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRiYXJpdWdud2d6Ymh4dnRiY3B6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxOTAxNjUsImV4cCI6MjEwNTc2NjE2NX0.LtnUyH6WHZ1hLNhrAN42DvzW9-Y1TyXYlj6b5gj2v6s",
   PAYSTACK_PUBLIC_KEY: "YOUR_PAYSTACK_PUBLIC_KEY",
   MAP_PROVIDER: "OpenStreetMap",

@@ -2648,8 +2648,7 @@ async function uploadListingMediaWithProgress(bucket,path,file,onProgress){
   const authResponse=await fetch("/api/imagekit/auth",{method:"GET",headers:{Authorization:"Bearer "+accessToken,Accept:"application/json"},cache:"no-store"});
   let authPayload={};try{authPayload=await authResponse.json()}catch{}
   if(!authResponse.ok)throw new Error(authPayload.error||"ImageKit upload authentication is not configured yet.");
-  const parts=String(path||"").split("/");
-  const listingId=parts[1]||"unassigned";
+  const listingId=String(path||"").split("/")[1]||"unassigned";
   const body=new FormData();
   body.append("file",file,file.name||"harvesthome-upload");
   body.append("fileName",file.name||"harvesthome-upload");
@@ -2853,7 +2852,7 @@ try{
     if(mr.error)throw mr.error;
    }else{
     video_url=pub;
-    const mr=await sb.from("listing_media").insert({listing_id:row.id,media_type:"video",storage_path:mediaPath});
+    const mr=await sb.from("listing_media").insert({listing_id:row.id,media_type:"video",storage_path:storedMediaPath});
     if(mr.error)throw mr.error;
    }
    uploadedPaths.add(storedMediaPath);

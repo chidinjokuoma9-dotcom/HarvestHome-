@@ -883,9 +883,49 @@ async function createHarvestHomeIceServersResponse(request, env) {
   return respond({ iceServers }, 200);
 }
 
+async function createImageKitUploadAuthResponse(request, env) {
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin");
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+  const respond = (payload, status) => new Response(JSON.stringify(payload), { status, headers });
+  if (origin && origin !== url.origin) return respond({ error: "Origin not allowed." }, 403);
+  if (request.method !== "GET") return respond({ error: "Method not allowed." }, 405);
+  const privateKey = String(env.IMAGEKIT_PRIVATE_KEY || "").trim();
+  const publicKey = String(env.IMAGEKIT_PUBLIC_KEY || "").trim();
+  if (!privateKey || !publicKey) return respond({ error: "ImageKit upload is not configured yet. Please contact HarvestHome support." }, 503);
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return respond({ error: "Please sign in before uploading media." }, 401);
+  const config = await getPublicConfig(env, url);
+  if (!config) return respond({ error: "Authentication service is unavailable." }, 503);
+  let userResponse;
+  try {
+    userResponse = await fetch(config.supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: config.anonKey, Authorization: "Bearer " + match[1], Accept: "application/json" }
+    });
+  } catch {
+    return respond({ error: "Could not verify your HarvestHome session." }, 502);
+  }
+  if (!userResponse.ok) return respond({ error: "Your session is invalid or has expired. Please sign in again." }, 401);
+  const token = crypto.randomUUID();
+  const expire = Math.floor(Date.now() / 1000) + 5 * 60;
+  try {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(privateKey), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+    const signatureBytes = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(token + expire)));
+    const signature = Array.from(signatureBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    return respond({ token, expire, signature, publicKey }, 200);
+  } catch {
+    return respond({ error: "ImageKit upload authentication could not be generated." }, 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/imagekit/auth") {
+      return createImageKitUploadAuthResponse(request, env);
+    }
 
     // Authenticated users receive short-lived TURN credentials only. The long-lived
     // Cloudflare TURN key and API token remain in Worker secrets, never in the browser.

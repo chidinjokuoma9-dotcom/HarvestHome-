@@ -179,14 +179,22 @@
 <footer style="max-width:1000px;margin:24px auto 0;padding:22px 20px;text-align:center;font:14px/1.7 system-ui,sans-serif;color:#fff;background:#102a56;border-radius:14px"><nav aria-label="HarvestHome footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px"><a href="/discover-nigerian-property-products" style="color:#fff;font-weight:700">Discover Nigerian property, products and farm produce</a><a href="/about" style="display:inline-block;color:#FFD700;font-size:16px;font-weight:900;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px">🌿 About &amp; Rewards</a><a href="/news-insights" style="display:inline-block;color:#FFD700;font-size:16px;font-weight:900;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px">📰 News &amp; Insights</a><a href="/buy-sell-safely-nigeria.html" style="color:#fff;font-weight:700">Safety guide</a></nav></footer>
 <script>
 (function(){
-  function showError(message){
+  function showStartupError(message){
     var app=document.getElementById("app");
-    if(app){
-      app.innerHTML='<div style="max-width:700px;margin:60px auto;padding:28px;font-family:system-ui,sans-serif;color:#17351f;background:#fff;border:1px solid #e1e8e1;border-radius:18px"><h1>🌿 HarvestHome</h1><h2>We hit a loading error</h2><p>Please refresh the page. If the problem continues, the technical error below will help us fix it:</p><pre style="white-space:pre-wrap;background:#f5f8f5;padding:14px;border-radius:10px;overflow:auto">'+String(message||"Unknown error").replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})+'</pre></div>';
-    }
+    if(!app||window.__HARVESTHOME_APP_READY)return;
+    var loading=app.textContent||"";
+    if(loading.indexOf("Loading marketplace")===-1)return;
+    app.innerHTML='<div style="max-width:700px;margin:60px auto;padding:28px;font-family:system-ui,sans-serif;color:#17351f;background:#fff;border:1px solid #e1e8e1;border-radius:18px"><h1>🌿 HarvestHome</h1><h2>We hit a loading error</h2><p>Please refresh the page. If the problem continues, the technical error below will help us fix it:</p><pre style="white-space:pre-wrap;background:#f5f8f5;padding:14px;border-radius:10px;overflow:auto">'+String(message||"Unknown error").replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})+'</pre></div>';
   }
-  window.addEventListener("error",function(e){showError(e.message||"Script loading error");});
-  window.addEventListener("unhandledrejection",function(e){showError(e.reason&&e.reason.message?e.reason.message:String(e.reason||"Unhandled promise error"));});
+  window.addEventListener("error",function(e){
+    console.error("HarvestHome script error:",e.message||"Script loading error");
+    showStartupError(e.message||"Script loading error");
+  });
+  window.addEventListener("unhandledrejection",function(e){
+    var message=e.reason&&e.reason.message?e.reason.message:String(e.reason||"Unhandled promise error");
+    console.error("HarvestHome unhandled promise rejection:",message);
+    showStartupError(message);
+  });
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

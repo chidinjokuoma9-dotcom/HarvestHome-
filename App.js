@@ -68,7 +68,7 @@ async function optimizeListingImage(file){
 function getListingMediaPublicUrl(storagePath){
  const value=String(storagePath||"");
  if(value.startsWith("imagekit:")){
-  const endpoint=String(C.IMAGEKIT_URL_ENDPOINT||"").replace(/\\/$/,"");
+  const endpoint=String(C.IMAGEKIT_URL_ENDPOINT||"").replace(/\/$/,"");
   return endpoint+value.slice("imagekit:".length);
  }
  return sb.storage.from("listing-media").getPublicUrl(value).data.publicUrl;

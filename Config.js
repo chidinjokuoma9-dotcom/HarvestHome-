@@ -10,7 +10,7 @@ window.HARVESTHOME_CONFIG = {
     FEATURED_LISTINGS_ENABLED: true
   },
   // ImageKit uploads remain disabled until Worker secrets are configured and production smoke-tested.
-  IMAGEKIT_UPLOADS_ENABLED: false,
+  IMAGEKIT_UPLOADS_ENABLED: true,
   IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/eddbqpqb8",
   SUPABASE_URL: "https://dbariugnwgzbhxvtbcpz.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRiYXJpdWdud2d6Ymh4dnRiY3B6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxOTAxNjUsImV4cCI6MjEwNTc2NjE2NX0.LtnUyH6WHZ1hLNhrAN42DvzW9-Y1TyXYlj6b5gj2v6s",

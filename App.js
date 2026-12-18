@@ -64,6 +64,16 @@ async function optimizeListingImage(file){
  }catch(error){console.warn("Listing photo optimization skipped:",error?.message||error);return file;}
 }
 
+
+function getListingMediaPublicUrl(storagePath){
+ const value=String(storagePath||"");
+ if(value.startsWith("imagekit:")){
+  const endpoint=String(C.IMAGEKIT_URL_ENDPOINT||"").replace(/\\/$/,"");
+  return endpoint+value.slice("imagekit:".length);
+ }
+ return sb.storage.from("listing-media").getPublicUrl(value).data.publicUrl;
+}
+
 const seed = [];
 
 const initialWorkspaceParams=new URLSearchParams(window.location.search);
@@ -258,7 +268,7 @@ async function syncListings(){
         const byListing={};
         (mediaResult.data||[]).forEach(m=>{
           if(!byListing[m.listing_id])byListing[m.listing_id]={images:[],video:null};
-          const publicUrl=sb.storage.from("listing-media").getPublicUrl(m.storage_path).data.publicUrl;
+          const publicUrl=getListingMediaPublicUrl(m.storage_path);
           if(m.media_type==="image"){
             if(!byListing[m.listing_id].images.some(x=>x.data===publicUrl)){
               byListing[m.listing_id].images.push({data:publicUrl});
@@ -2629,7 +2639,40 @@ function showListingSubmittedConfirmation(title,listingId){
   },1000);
 }
 
-function uploadListingMediaWithProgress(bucket,path,file,onProgress){return new Promise(async(resolve,reject)=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("Your session expired. Please sign in again.");const url=C.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");const xhr=new XMLHttpRequest();xhr.open("POST",url,true);xhr.setRequestHeader("Authorization","Bearer "+token);xhr.setRequestHeader("apikey",C.SUPABASE_ANON_KEY);xhr.setRequestHeader("x-upsert","false");const body=new FormData();body.append("cacheControl","31536000");body.append("",file,file.name||"upload");xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100))};xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve(true);else{let msg="Media upload failed.";try{const response=JSON.parse(xhr.responseText);msg=response.message||response.error||msg}catch{}reject(new Error(msg))}};xhr.onerror=()=>reject(new Error("Network error while uploading media."));xhr.onabort=()=>reject(new Error("Media upload was cancelled."));xhr.send(body)}catch(err){reject(err)}})}
+async function uploadListingMediaWithProgress(bucket,path,file,onProgress){
+ if(C.IMAGEKIT_UPLOADS_ENABLED){
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  const accessToken=data.session?.access_token;
+  if(!accessToken)throw new Error("Your session expired. Please sign in again.");
+  const authResponse=await fetch("/api/imagekit/auth",{method:"GET",headers:{Authorization:"Bearer "+accessToken,Accept:"application/json"},cache:"no-store"});
+  let authPayload={};try{authPayload=await authResponse.json()}catch{}
+  if(!authResponse.ok)throw new Error(authPayload.error||"ImageKit upload authentication is not configured yet.");
+  const parts=String(path||"").split("/");
+  const listingId=parts[1]||"unassigned";
+  const body=new FormData();
+  body.append("file",file,file.name||"harvesthome-upload");
+  body.append("fileName",file.name||"harvesthome-upload");
+  body.append("publicKey",authPayload.publicKey);
+  body.append("token",authPayload.token);
+  body.append("signature",authPayload.signature);
+  body.append("expire",String(authPayload.expire));
+  body.append("folder","/harvesthome/listings/"+authUser.id+"/"+listingId);
+  body.append("useUniqueFileName","true");
+  body.append("overwriteFile","false");
+  const result=await new Promise((resolve,reject)=>{
+   const xhr=new XMLHttpRequest();
+   xhr.open("POST","https://upload.imagekit.io/api/v1/files/upload",true);
+   xhr.upload.onprogress=e=>{if(e.lengthComputable&&typeof onProgress==="function")onProgress(Math.round(e.loaded/e.total*100))};
+   xhr.onload=()=>{let payload={};try{payload=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&payload.url&&payload.filePath)resolve(payload);else reject(new Error(payload.message||payload.help||"ImageKit could not upload this media file."))};
+   xhr.onerror=()=>reject(new Error("Network error while uploading to ImageKit."));
+   xhr.onabort=()=>reject(new Error("Media upload was cancelled."));
+   xhr.send(body);
+  });
+  return {url:result.url,storagePath:"imagekit:"+result.filePath};
+ }
+ return new Promise(async(resolve,reject)=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("Your session expired. Please sign in again.");const url=C.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");const xhr=new XMLHttpRequest();xhr.open("POST",url,true);xhr.setRequestHeader("Authorization","Bearer "+token);xhr.setRequestHeader("apikey",C.SUPABASE_ANON_KEY);xhr.setRequestHeader("x-upsert","false");const body=new FormData();body.append("cacheControl","31536000");body.append("",file,file.name||"upload");xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100))};xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve({url:null,storagePath:path});else{let msg="Media upload failed.";try{const response=JSON.parse(xhr.responseText);msg=response.message||response.error||msg}catch{}reject(new Error(msg))}};xhr.onerror=()=>reject(new Error("Network error while uploading media."));xhr.onabort=()=>reject(new Error("Media upload was cancelled."));xhr.send(body)}catch(err){reject(err)}})
+}
 async function checkListingMedia(form){
  const root=$("#mediaUploadStatus"),btn=$("#publishListingBtn");
  const imageInput=form?.querySelector('[name=images]'),videoInput=form?.querySelector('[name=video]');
@@ -2796,23 +2839,24 @@ try{
   const mediaPath=authUser.id+"/"+row.id+"/"+(item.type==="image"?"images":"video")+"/"+Date.now()+"-"+safeName;
   if(pctText)pctText.textContent=item.label+" of "+files.length+" — 0% ("+item.file.name+")";
   try{
-   await uploadListingMediaWithProgress("listing-media",mediaPath,uploadFile,p=>{
+   const uploadResult=await uploadListingMediaWithProgress("listing-media",mediaPath,uploadFile,p=>{
     if(pctText)pctText.textContent=item.label+" of "+files.length+" — "+p+"% ("+item.file.name+")";
     const bar=document.querySelector('[data-preview-bar="'+previewIndex+'"]'),label=document.querySelector('[data-preview-pct="'+previewIndex+'"]');
     if(bar)bar.style.width=p+"%";
     if(label)label.textContent=p+"%";
    });
-   const pub=sb.storage.from("listing-media").getPublicUrl(mediaPath).data.publicUrl;
+   const pub=uploadResult?.url||sb.storage.from("listing-media").getPublicUrl(mediaPath).data.publicUrl;
+   const storedMediaPath=uploadResult?.storagePath||mediaPath;
    if(item.type==="image"){
     if(!cover_url)cover_url=pub;
-    const mr=await sb.from("listing_media").insert({listing_id:row.id,media_type:"image",storage_path:mediaPath});
+    const mr=await sb.from("listing_media").insert({listing_id:row.id,media_type:"image",storage_path:storedMediaPath});
     if(mr.error)throw mr.error;
    }else{
     video_url=pub;
     const mr=await sb.from("listing_media").insert({listing_id:row.id,media_type:"video",storage_path:mediaPath});
     if(mr.error)throw mr.error;
    }
-   uploadedPaths.add(mediaPath);
+   uploadedPaths.add(storedMediaPath);
    const bar=document.querySelector('[data-preview-bar="'+previewIndex+'"]'),label=document.querySelector('[data-preview-pct="'+previewIndex+'"]');
    if(bar){bar.style.width="100%";bar.style.background="#16a34a"}
    if(label)label.textContent="100% ✓";

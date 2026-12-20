@@ -66,12 +66,18 @@ async function optimizeListingImage(file){
 
 
 function getListingMediaPublicUrl(storagePath){
- const value=String(storagePath||"");
+ const value=String(storagePath||"").trim();
+ if(!value)return "";
+ if(/^https?:\/\//i.test(value))return value;
  if(value.startsWith("imagekit:")){
   const endpoint=String(C.IMAGEKIT_URL_ENDPOINT||"").replace(/\/$/,"");
-  return endpoint+value.slice("imagekit:".length);
+  const filePath=value.slice("imagekit:".length);
+  if(/^https?:\/\//i.test(filePath))return filePath;
+  return endpoint?endpoint+(filePath.startsWith("/")?filePath:"/"+filePath):"";
  }
- return sb.storage.from("listing-media").getPublicUrl(value).data.publicUrl;
+ if(!sb)return "";
+ try{return sb.storage.from("listing-media").getPublicUrl(value.replace(/^\/+/,"")).data.publicUrl||""}
+ catch(error){console.warn("Listing media URL could not be resolved:",error?.message||error);return ""}
 }
 
 const seed = [];
@@ -253,7 +259,7 @@ async function syncListings(){
         sellerVerified:!!p?.verified,
         professionalSeller:false,
         partnerStorefrontSlug:partnerBySellerId[String(l.seller_id)]||"",
-        images:l.cover_url?[{data:l.cover_url}]:[],
+        images:l.cover_url?[{data:getListingMediaPublicUrl(l.cover_url)}].filter(x=>x.data):[],
         video:l.video_url?{data:l.video_url}:null,
         views:l.views||0
       };
@@ -280,10 +286,11 @@ async function syncListings(){
         base.forEach(l=>{
           const media=byListing[l.id];
           if(!media)return;
-          const fallback=l.cover_url?[{data:l.cover_url}]:[];
+          const fallback=l.cover_url?[{data:getListingMediaPublicUrl(l.cover_url)}].filter(x=>x.data):[];
           l.images=media.images.length?media.images:fallback;
-          if(l.cover_url&&!l.images.some(x=>x.data===l.cover_url))
-            l.images=[{data:l.cover_url},...l.images];
+          const coverImageUrl=l.cover_url?getListingMediaPublicUrl(l.cover_url):"";
+          if(coverImageUrl&&!l.images.some(x=>x.data===coverImageUrl))
+            l.images=[{data:coverImageUrl},...l.images];
           if(media.video)l.video=media.video;
         });
       }else{
@@ -3130,13 +3137,14 @@ if(sb){const publicSharedLink=(()=>{const p=new URLSearchParams(window.location.
   function mountHolidayGreeting(){
     var cycle=holidayCycle(),existing=document.getElementById(bannerId);
     if(!cycle.active){if(existing)existing.remove();return}
+    // A tab-session dismissal replaces the old persistent flag, so an earlier
+    // close action cannot hide the greeting on future visits.
     var dismissed=false;
-    try{dismissed=localStorage.getItem("hh-holiday-greeting-dismissed")===String(cycle.year)}catch(error){}
+    try{dismissed=sessionStorage.getItem("hh-holiday-greeting-dismissed-session")===String(cycle.year)}catch(error){}
     if(dismissed){if(existing)existing.remove();return}
     var app=document.getElementById("app");
     if(!app)return;
     var header=app.querySelector(".site-header");
-    if(!header)return;
     if(!existing){
       existing=document.createElement("aside");
       existing.id=bannerId;
@@ -3145,11 +3153,12 @@ if(sb){const publicSharedLink=(()=>{const p=new URLSearchParams(window.location.
       existing.setAttribute("aria-label","HarvestHome Christmas and New Year greeting");
       existing.innerHTML='<div class="hh-seasonal-copy"><span class="hh-seasonal-kicker">Season of joy · gratitude · new beginnings</span><h2>Merry Christmas &amp; Happy New Year!</h2><p>From all of us at HarvestHome — thank you for growing with us. May the season bring peace, joy and fresh opportunities.</p></div><div class="hh-seasonal-emblem" aria-hidden="true">🎄</div><button class="hh-seasonal-close" type="button" aria-label="Close holiday greeting">×</button>';
       existing.querySelector(".hh-seasonal-close").addEventListener("click",function(){
-        try{localStorage.setItem("hh-holiday-greeting-dismissed",String(cycle.year))}catch(error){}
+        try{sessionStorage.setItem("hh-holiday-greeting-dismissed-session",String(cycle.year))}catch(error){}
         existing.remove();
       });
     }
-    if(header.nextElementSibling!==existing)header.insertAdjacentElement("afterend",existing);
+    if(header){if(header.nextElementSibling!==existing)header.insertAdjacentElement("afterend",existing);}
+    else if(app.firstElementChild!==existing)app.insertAdjacentElement("afterbegin",existing);
   }
   mountHolidayGreeting();
   var observer=new MutationObserver(function(){mountHolidayGreeting()});

@@ -137,12 +137,34 @@ async function uploadNewsImage(file,folder){
  const allowed=["image/jpeg","image/png","image/webp","image/gif"];
  if(!allowed.includes(file.type))throw new Error("Choose a JPG, PNG, WebP or GIF image.");
  if(file.size>5*1024*1024)throw new Error("Image must be 5 MB or smaller.");
- const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];
- const path=currentUser.id+"/"+folder+"/"+crypto.randomUUID()+"."+ext;
- const {error}=await client.storage.from("newsroom-media").upload(path,file,{contentType:file.type,upsert:false,cacheControl:"31536000"});
+ const {data,error}=await client.auth.getSession();
  if(error)throw error;
- const {data}=client.storage.from("newsroom-media").getPublicUrl(path);
- return data.publicUrl;
+ const accessToken=data.session?.access_token;
+ if(!accessToken)throw new Error("Your session expired. Please sign in again.");
+ const authResponse=await fetch("/api/imagekit/auth",{method:"GET",headers:{Authorization:"Bearer "+accessToken,Accept:"application/json"},cache:"no-store"});
+ let authPayload={};try{authPayload=await authResponse.json()}catch{}
+ if(!authResponse.ok)throw new Error(authPayload.error||"ImageKit upload authentication is not configured yet.");
+ const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];
+ const safeFolder=folder==="profile"?"profiles":"news-articles";
+ const body=new FormData();
+ body.append("file",file,file.name||("harvesthome-"+safeFolder+"."+ext));
+ body.append("fileName",file.name||("harvesthome-"+safeFolder+"."+ext));
+ body.append("publicKey",authPayload.publicKey);
+ body.append("token",authPayload.token);
+ body.append("signature",authPayload.signature);
+ body.append("expire",String(authPayload.expire));
+ body.append("folder","/harvesthome/"+safeFolder+"/"+currentUser.id);
+ body.append("useUniqueFileName","true");
+ body.append("overwriteFile","false");
+ const result=await new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.open("POST","https://upload.imagekit.io/api/v1/files/upload",true);
+  xhr.onload=()=>{let payload={};try{payload=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300&&payload.url)resolve(payload);else reject(new Error(payload.message||payload.help||"ImageKit could not upload this newsroom image."))};
+  xhr.onerror=()=>reject(new Error("Network error while uploading to ImageKit."));
+  xhr.onabort=()=>reject(new Error("Image upload was cancelled."));
+  xhr.send(body);
+ });
+ return result.url;
 }
 async function loadStaffAvatar(){
  try{

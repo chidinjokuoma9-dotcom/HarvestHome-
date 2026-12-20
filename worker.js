@@ -448,9 +448,17 @@ async function createNewsSitemapResponse(env, requestUrl) {
   }
 }
 
-function publicStorageUrl(baseUrl, storagePath) {
-  const path = String(storagePath || "").replace(/^\/+/, "");
-  if (!path) return "";
+function publicStorageUrl(baseUrl, storagePath, imageKitEndpoint) {
+  const value = String(storagePath || "").trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith("imagekit:")) {
+    const path = value.slice("imagekit:".length);
+    if (/^https?:\/\//i.test(path)) return path;
+    const endpoint = String(imageKitEndpoint || "https://ik.imagekit.io/eddbqpqb8").replace(/\/$/, "");
+    return endpoint + (path.startsWith("/") ? path : "/" + path);
+  }
+  const path = value.replace(/^\/+/, "");
   return baseUrl + "/storage/v1/object/public/listing-media/" +
     path.split("/").map(part => encodeURIComponent(part)).join("/");
 }

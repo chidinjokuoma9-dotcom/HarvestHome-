@@ -931,6 +931,22 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // HarvestHome Domains landing page preview. This is static only until
+    // GO54 confirms the supported availability and price-quote API actions.
+    if (request.method === "GET" && ["/domains", "/domains.html"].includes(url.pathname)) {
+      const pageUrl = new URL("/domains.html", url);
+      const assetResponse = await env.ASSETS.fetch(new Request(pageUrl, {
+        method: "GET",
+        headers: { Accept: "text/html" }
+      }));
+      if (!assetResponse.ok) return assetResponse;
+      const headers = new Headers(assetResponse.headers);
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      headers.set("cache-control", "public, max-age=0, s-maxage=300");
+      return new Response(assetResponse.body, { status: assetResponse.status, headers });
+    }
+
     if (url.pathname === "/api/imagekit/auth") {
       return createImageKitUploadAuthResponse(request, env);
     }

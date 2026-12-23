@@ -30,6 +30,12 @@ RLS permits authenticated customers to read only their own records and staff to 
 - Do not deploy or alter existing HarvestHome production routes as part of this foundation.
 - Keep all work isolated from existing marketplace, Paystack, Supabase, seller verification, chat/calling, News & Insights, SEO and ImageKit features.
 
+## Dashboard previews added on this branch
+- `/my-domains`: authenticated customer view of their own domain records and order history.
+- `/domains-admin`: read-only Admin-only view of domain orders; it checks the existing `profiles.role` value and relies on the migration's staff RLS policy.
+- Both pages are noindex, use the existing public `Config.js` Supabase settings, and do not offer payment, pricing edits, or registrar commands.
+- These pages are static assets and route aliases in the PR only; they are not live until reviewed and deployed.
+
 ## Outstanding GO54 confirmation
 The published API action list supplied so far does not show a domain availability-check action or a documented price-quote action. GO54 must confirm the exact availability/quote API operation and response format before a live search-and-checkout flow can be safely completed.
 

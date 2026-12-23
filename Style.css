@@ -2341,5 +2341,8 @@ body[data-hh-theme="dark"] footer{color:#e6eee8}
 }
 @media(prefers-reduced-motion:no-preference){
  .hh-seasonal-emblem{animation:hh-seasonal-glow 3.5s ease-in-out infinite}
+ .hh-seasonal-banner:before{transform-origin:center;animation:hh-seasonal-sparkle 2.4s ease-in-out infinite}
+ .hh-seasonal-banner:after{transform-origin:center;animation:hh-seasonal-sparkle 3.1s ease-in-out .7s infinite}
  @keyframes hh-seasonal-glow{0%,100%{box-shadow:0 0 0 0 rgba(255,222,148,.08),inset 0 0 0 5px rgba(255,255,255,.045)}50%{box-shadow:0 0 0 7px rgba(255,222,148,.08),inset 0 0 0 5px rgba(255,255,255,.045)}}
+ @keyframes hh-seasonal-sparkle{0%,100%{opacity:.35;filter:brightness(.9);transform:scale(.88) rotate(-5deg)}50%{opacity:1;filter:brightness(1.55);transform:scale(1.08) rotate(5deg)}}
 }

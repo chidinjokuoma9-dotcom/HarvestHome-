@@ -3161,10 +3161,23 @@ if(sb){const publicSharedLink=(()=>{const p=new URLSearchParams(window.location.
     else if(app.firstElementChild!==existing)app.insertAdjacentElement("afterbegin",existing);
   }
   mountHolidayGreeting();
-  var observer=new MutationObserver(function(){mountHolidayGreeting()});
-  var appRoot=document.getElementById("app");
-  if(appRoot)observer.observe(appRoot,{childList:true,subtree:true});
+  // Observe the document, not only the initial #app node. The app renderer can
+  // replace its root during navigation; observing the document lets the
+  // seasonal greeting be mounted again after those full-root replacements.
+  var holidayMountQueued=false;
+  function queueHolidayGreetingMount(){
+    if(holidayMountQueued)return;
+    holidayMountQueued=true;
+    var schedule=window.requestAnimationFrame||function(callback){return window.setTimeout(callback,0)};
+    schedule(function(){holidayMountQueued=false;mountHolidayGreeting()});
+  }
+  var observer=new MutationObserver(queueHolidayGreetingMount);
+  if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
   window.addEventListener("pageshow",mountHolidayGreeting);
+  window.addEventListener("focus",mountHolidayGreeting);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible")mountHolidayGreeting();
+  });
 })();
 
 // Mark the app as initialized so later background errors never replace a live user screen.

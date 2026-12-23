@@ -931,10 +931,19 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // HarvestHome Domains landing page preview. This is static only until
-    // GO54 confirms the supported availability and price-quote API actions.
-    if (request.method === "GET" && ["/domains", "/domains.html"].includes(url.pathname)) {
-      const pageUrl = new URL("/domains.html", url);
+    // HarvestHome Domains preview and private dashboard pages.
+    // Domain search, payments and registrar actions remain disabled until
+    // GO54 confirms the supported availability and quote API operations.
+    const domainPages = {
+      "/domains": "/domains.html",
+      "/domains.html": "/domains.html",
+      "/my-domains": "/domains-dashboard.html",
+      "/domains-dashboard.html": "/domains-dashboard.html",
+      "/domains-admin": "/domains-admin.html",
+      "/domains-admin.html": "/domains-admin.html"
+    };
+    if (request.method === "GET" && domainPages[url.pathname]) {
+      const pageUrl = new URL(domainPages[url.pathname], url);
       const assetResponse = await env.ASSETS.fetch(new Request(pageUrl, {
         method: "GET",
         headers: { Accept: "text/html" }
@@ -943,7 +952,7 @@ export default {
       const headers = new Headers(assetResponse.headers);
       headers.set("content-type", "text/html; charset=utf-8");
       headers.set("X-Robots-Tag", "noindex, nofollow");
-      headers.set("cache-control", "public, max-age=0, s-maxage=300");
+      headers.set("cache-control", "private, no-store");
       return new Response(assetResponse.body, { status: assetResponse.status, headers });
     }
 

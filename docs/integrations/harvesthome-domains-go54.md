@@ -64,3 +64,14 @@ The pricing endpoint is a confirmed source to investigate, but its response fiel
 2. Reconcile the returned prices against the reseller panel's wholesale costs and confirm supported TLDs.
 3. Build the customer-facing price catalogue using verified cost + an explicit HarvestHome margin.
 4. Keep live availability and checkout disabled unless WhoGoHost provides a non-destructive availability mechanism compatible with this custom platform, or confirms an approved alternative.
+
+
+## Admin-only TLD pricing feed diagnostic — implementation added
+- Worker route: `GET /api/domains/tld-pricing`.
+- Requires a valid signed-in Supabase session and verifies the caller's `profiles.role = Admin` server-side.
+- Fetches only WhoGoHost's published `GET /tlds/pricing` endpoint, with a 10-second timeout and a 500 KB response cap.
+- Returns parsed JSON to the admin-only Domains panel for inspection; it labels the price category as unverified.
+- The customer-facing Domains page does not consume or display this feed.
+- No GO54 reseller API credentials are required or exposed for this public pricing endpoint.
+- The diagnostic performs no availability checks, registration, transfer, renewal, payment, or wallet operation.
+- This code is on the development PR only. It has not been deployed, and the upstream response could not be independently fetched from this environment. The admin panel can validate the response once the PR is deployed through the normal review process.

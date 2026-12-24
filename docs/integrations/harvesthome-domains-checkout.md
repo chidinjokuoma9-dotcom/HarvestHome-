@@ -56,3 +56,11 @@ This is a safety boundary, not a working payment initializer. Do not add this fu
 
 ## External blocker
 The GO54 action list provided so far documents registration but not the availability-check or quote endpoint. Until GO54 supplies exact operation names, methods, parameters, response examples, supported TLDs, and price-quote semantics, the live checkout remains disabled.
+
+
+## WhoGoHost update — 24 December 2026
+WhoGoHost has confirmed a free GET endpoint for TLD pricing:
+`https://www.whogohost.com/host/modules/addons/DomainsReseller/api/index.php/tlds/pricing`.
+However, it also states that wholesale registration prices are not provided directly by the API and that the separate availability check is no longer supported through the reseller API (availability is available through its WHMCS module). The registration action performs an availability check but is a real registration action and must never be called merely to test a domain.
+
+The endpoint response has not yet been independently validated, and the price category/field semantics are not confirmed. Therefore the checkout remains fail-closed and no returned figures may be treated as HarvestHome retail prices until reconciled with the reseller panel. No API request, registration, wallet funding, payment, or production change has been made.

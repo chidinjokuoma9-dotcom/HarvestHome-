@@ -45,3 +45,22 @@ The published API action list supplied so far does not show a domain availabilit
 3. Add a dedicated Paystack domain-order initialization/verification path, isolated from existing payment services.
 4. Add customer domain management and a restricted admin order/pricing view.
 5. Test on the isolated branch; open a pull request for review. Do not merge/deploy without owner approval.
+
+
+## WhoGoHost response received — 24 December 2026
+WhoGoHost has now confirmed:
+- The standalone domain-availability check is no longer supported through its reseller API.
+- Availability checking is available through its WHMCS module. HarvestHome is a custom Cloudflare Worker/Supabase platform and does not use WHMCS, so this is not directly usable as-is.
+- The registration endpoint checks availability as part of the registration action. **Do not use registration as a search/availability test** because it can submit a real registration and consume the prepaid reseller wallet.
+- A public GET pricing endpoint is available at:
+  `/tlds/pricing` under the existing reseller API base. WhoGoHost says it returns pricing information at no charge.
+- WhoGoHost explicitly says wholesale registration prices are not provided directly by the API. The reseller panel remains the stated source for live wholesale costs.
+
+### Implementation consequence
+The pricing endpoint is a confirmed source to investigate, but its response fields and whether the returned figures are retail, standard, or reseller-facing have not yet been verified. Do not display these figures as HarvestHome customer prices or calculate profit from them until the response format and price category are confirmed. No domain registration, wallet debit, payment, or live availability test is authorized by this response.
+
+### Safe next steps
+1. Obtain and validate a sample response from the GET TLD pricing endpoint.
+2. Reconcile the returned prices against the reseller panel's wholesale costs and confirm supported TLDs.
+3. Build the customer-facing price catalogue using verified cost + an explicit HarvestHome margin.
+4. Keep live availability and checkout disabled unless WhoGoHost provides a non-destructive availability mechanism compatible with this custom platform, or confirms an approved alternative.

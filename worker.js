@@ -927,6 +927,73 @@ async function createImageKitUploadAuthResponse(request, env) {
   }
 }
 
+ 
+// Read-only GO54 TLD pricing diagnostic for signed-in HarvestHome administrators.
+// This endpoint never performs availability checks, registrations, or wallet actions.
+async function createGo54TldPricingResponse(request, env) {
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "vary": "Authorization" };
+  const respond = (body, status) => new Response(JSON.stringify(body), { status, headers });
+  if (request.method !== "GET") return respond({ error: "Method not allowed." }, 405);
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return respond({ error: "Administrator sign-in is required." }, 401);
+  const config = await getPublicConfig(env, new URL(request.url));
+  if (!config) return respond({ error: "HarvestHome authentication is unavailable." }, 503);
+  let user;
+  try {
+    const authResponse = await fetch(config.supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: config.anonKey, Authorization: "Bearer " + match[1], Accept: "application/json" }
+    });
+    if (!authResponse.ok) return respond({ error: "Your session is invalid. Please sign in again." }, 401);
+    user = await authResponse.json();
+  } catch {
+    return respond({ error: "Could not verify your HarvestHome session." }, 502);
+  }
+  if (!user || !user.id) return respond({ error: "Administrator sign-in is required." }, 401);
+  try {
+    const profileUrl = config.supabaseUrl + "/rest/v1/profiles?id=eq." + encodeURIComponent(user.id) + "&select=role&limit=1";
+    const profileResponse = await fetch(profileUrl, {
+      headers: { apikey: config.anonKey, Authorization: "Bearer " + match[1], Accept: "application/json" }
+    });
+    if (!profileResponse.ok) return respond({ error: "Administrator permission could not be confirmed." }, 403);
+    const profiles = await profileResponse.json();
+    if (!Array.isArray(profiles) || profiles[0]?.role !== "Admin") return respond({ error: "Administrator access is required." }, 403);
+  } catch {
+    return respond({ error: "Administrator permission could not be confirmed." }, 403);
+  }
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    let upstream;
+    try {
+      upstream = await fetch("https://www.whogohost.com/host/modules/addons/DomainsReseller/api/index.php/tlds/pricing", {
+        method: "GET", headers: { Accept: "application/json" }, signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!upstream.ok) return respond({ error: "WhoGoHost pricing feed returned HTTP " + upstream.status + "." }, 502);
+    const contentType = upstream.headers.get("content-type") || "";
+    const raw = await upstream.text();
+    if (raw.length > 500000) return respond({ error: "WhoGoHost pricing response exceeded the safe size limit." }, 502);
+    let data;
+    try { data = JSON.parse(raw); } catch {
+      return respond({ error: "WhoGoHost did not return valid JSON. The response has not been displayed." }, 502);
+    }
+    return respond({
+      provider: "WhoGoHost",
+      retrieved_at: new Date().toISOString(),
+      upstream_content_type: contentType,
+      price_category: "unverified — confirm against the reseller panel before customer display",
+      checkout_enabled: false,
+      availability_check_enabled: false,
+      data
+    }, 200);
+  } catch {
+    return respond({ error: "WhoGoHost pricing feed could not be reached. Please try again later." }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -954,6 +1021,10 @@ export default {
       headers.set("X-Robots-Tag", "noindex, nofollow");
       headers.set("cache-control", "private, no-store");
       return new Response(assetResponse.body, { status: assetResponse.status, headers });
+    }
+
+    if (url.pathname === "/api/domains/tld-pricing") {
+      return createGo54TldPricingResponse(request, env);
     }
 
     if (url.pathname === "/api/imagekit/auth") {

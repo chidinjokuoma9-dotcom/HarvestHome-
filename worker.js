@@ -954,9 +954,89 @@ async function createDomainRdapLookupResponse(request) {
   }catch{return respond({domain,status:"unknown",message:"The public registration lookup timed out or could not be reached. No availability conclusion was made."},502);}
 }
 
+
+// Read-only WhoGoHost TLD pricing diagnostic. Admin-only; no registrar credentials,
+// availability checks, registrations, renewals, payments, or wallet operations.
+async function createGo54TldPricingResponse(request, env) {
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "vary": "Authorization" };
+  const respond = (body, status) => new Response(JSON.stringify(body), { status, headers });
+  if (request.method !== "GET") return respond({ error: "Method not allowed." }, 405);
+  const match = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
+  if (!match) return respond({ error: "Administrator sign-in is required." }, 401);
+  const config = await getPublicConfig(env, new URL(request.url));
+  if (!config) return respond({ error: "HarvestHome authentication is unavailable." }, 503);
+  let user;
+  try {
+    const auth = await fetch(config.supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: config.anonKey, Authorization: "Bearer " + match[1], Accept: "application/json" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!auth.ok) return respond({ error: "Your session is invalid. Please sign in again." }, 401);
+    user = await auth.json();
+  } catch {
+    return respond({ error: "Could not verify your HarvestHome session." }, 502);
+  }
+  if (!user?.id) return respond({ error: "Administrator sign-in is required." }, 401);
+  try {
+    const profileUrl = config.supabaseUrl + "/rest/v1/profiles?id=eq." + encodeURIComponent(user.id) + "&select=role&limit=1";
+    const profile = await fetch(profileUrl, {
+      headers: { apikey: config.anonKey, Authorization: "Bearer " + match[1], Accept: "application/json" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!profile.ok) return respond({ error: "Administrator permission could not be confirmed." }, 403);
+    const rows = await profile.json();
+    if (!Array.isArray(rows) || rows[0]?.role !== "Admin") return respond({ error: "Administrator access is required." }, 403);
+  } catch {
+    return respond({ error: "Administrator permission could not be confirmed." }, 403);
+  }
+  try {
+    const upstream = await fetch("https://www.whogohost.com/host/modules/addons/DomainsReseller/api/index.php/tlds/pricing", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!upstream.ok) return respond({ error: "WhoGoHost pricing feed returned HTTP " + upstream.status + "." }, 502);
+    const contentType = upstream.headers.get("content-type") || "";
+    const raw = await upstream.text();
+    if (raw.length > 500000) return respond({ error: "WhoGoHost pricing response exceeded the safe size limit." }, 502);
+    let data;
+    try { data = JSON.parse(raw); } catch {
+      return respond({ error: "WhoGoHost did not return valid JSON. No response content was displayed." }, 502);
+    }
+    return respond({
+      provider: "WhoGoHost",
+      retrieved_at: new Date().toISOString(),
+      upstream_content_type: contentType,
+      price_category: "unverified — compare with reseller panel before customer display",
+      checkout_enabled: false,
+      availability_check_enabled: false,
+      data
+    }, 200);
+  } catch {
+    return respond({ error: "WhoGoHost pricing feed could not be reached. Please try again later." }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+
+    if (request.method === "GET" && (url.pathname === "/domains-pricing-admin" || url.pathname === "/domains-pricing-admin.html")) {
+      const assetResponse = await env.ASSETS.fetch(new Request(new URL("/domains-pricing-admin.html", url), {
+        method: "GET", headers: { Accept: "text/html" }
+      }));
+      if (!assetResponse.ok) return assetResponse;
+      const headers = new Headers(assetResponse.headers);
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      headers.set("cache-control", "private, no-store");
+      return new Response(assetResponse.body, { status: assetResponse.status, headers });
+    }
+
+    if (url.pathname === "/api/domains/tld-pricing") {
+      return createGo54TldPricingResponse(request, env);
+    }
 
     if (url.pathname === "/api/domains/rdap-lookup") {
       return createDomainRdapLookupResponse(request);

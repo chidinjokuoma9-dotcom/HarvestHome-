@@ -18,9 +18,9 @@ main{max-width:900px;margin:45px auto;padding:0 20px 60px}.card{background:#fff;
 <body>
 <header><div class="top"><a class="brand" href="/">🌿 Harvest<span>Home</span> Domains</a><a class="back" href="/">← Back to HarvestHome</a></div></header>
 <main><section class="card hero">
-<div class="badge">Indicative prices published · registration by confirmation</div><div class="logo" aria-hidden="true">🌐</div>
+<div class="badge">Manual domain enquiries open · confirmation before payment</div><div class="logo" aria-hidden="true">🌐</div>
 <h1>Your business deserves its own place online.</h1>
-<p>Check public registration records for your business, brand or next big idea. Final availability and registration are confirmed by our registrar partner.</p>
+<p>Check public registration records for your business, brand or next big idea. Send a domain request to HarvestHome. We will confirm registrar availability, the actual cost and your final quote before you pay.</p>
 <div style="max-width:650px;margin:24px auto 0;text-align:left">
 <label for="domain-name" style="display:block;font-weight:800;margin-bottom:9px">Check a domain name</label>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><input id="domain-name" type="text" placeholder="e.g. mygreatbusiness.com" autocomplete="url" maxlength="253" style="flex:1;min-width:180px;padding:14px;border:1px solid #cbd9ce;border-radius:10px;font:inherit"><button id="domain-check" type="button" style="border:0;border-radius:10px;padding:0 19px;background:#176b3b;color:#fff;font:800 1rem system-ui;cursor:pointer">Check status</button></div>
@@ -30,6 +30,25 @@ main{max-width:900px;margin:45px auto;padding:0 20px 60px}.card{background:#fff;
 <script>
 (()=>{const i=document.getElementById("domain-name"),b=document.getElementById("domain-check"),r=document.getElementById("domain-result");if(!i||!b||!r)return;async function check(){const domain=i.value.trim().toLowerCase();if(!domain){r.textContent="Enter a domain name first.";return;}b.disabled=true;b.textContent="Checking…";r.textContent="Checking public registration records…";try{const x=await fetch("/api/domains/rdap-lookup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domain})});const d=await x.json();r.textContent=d.message||d.error||"The lookup could not be completed.";r.dataset.status=d.status||"error";}catch(e){r.textContent="The lookup service could not be reached. No availability conclusion was made.";r.dataset.status="unknown";}finally{b.disabled=false;b.textContent="Check status";}}b.addEventListener("click",check);i.addEventListener("keydown",e=>{if(e.key==="Enter")check();});})();
 </script>\n<div class="status"><strong>Important:</strong><br>Public RDAP results are preliminary only. Some extensions do not publish RDAP records, and reserved or premium names may not be registrable. Final availability and wholesale cost must be confirmed by GO54 before checkout opens. No payment or registration is accepted on this page yet.</div>
+<section style="margin:30px auto 0;max-width:700px;text-align:left;border:1px solid #dce7df;border-radius:16px;padding:22px;background:#f9fcf9">
+<h2 style="color:#123d28;margin-top:0">Request a domain</h2>
+<p style="color:#617168">This opens an email addressed to HarvestHome Support. Your request is not submitted or stored on this page. We will check the registrar panel and reply with a confirmed quote before requesting payment.</p>
+<form id="domain-request-form">
+<label for="request-domain" style="display:block;font-weight:800;margin:12px 0 6px">Domain name you want</label>
+<input id="request-domain" required maxlength="253" placeholder="e.g. mybusiness.com" style="width:100%;padding:13px;border:1px solid #cbd9ce;border-radius:9px;font:inherit">
+<label for="request-action" style="display:block;font-weight:800;margin:12px 0 6px">Request type</label>
+<select id="request-action" style="width:100%;padding:13px;border:1px solid #cbd9ce;border-radius:9px;font:inherit"><option value="New domain registration">Register a new domain</option><option value="Domain renewal">Renew an existing domain</option><option value="Transfer enquiry">Transfer a domain</option></select>
+<label for="request-years" style="display:block;font-weight:800;margin:12px 0 6px">Registration period</label>
+<select id="request-years" style="width:100%;padding:13px;border:1px solid #cbd9ce;border-radius:9px;font:inherit"><option value="1 year">1 year</option><option value="2 years">2 years</option><option value="3 years">3 years</option></select>
+<label for="request-name" style="display:block;font-weight:800;margin:12px 0 6px">Your name (optional)</label>
+<input id="request-name" maxlength="100" placeholder="Your name" style="width:100%;padding:13px;border:1px solid #cbd9ce;border-radius:9px;font:inherit">
+<button type="submit" style="margin-top:16px;border:0;border-radius:10px;padding:13px 19px;background:#176b3b;color:white;font:800 1rem system-ui;cursor:pointer;width:100%">Email my domain request</button>
+</form>
+<p style="font-size:.84rem;color:#617168;margin-bottom:0">No payment is taken here. Never send passwords, card details or one-time codes by email.</p>
+</section>
+<script>
+(()=>{const form=document.getElementById("domain-request-form");if(!form)return;form.addEventListener("submit",e=>{e.preventDefault();const domain=document.getElementById("request-domain").value.trim().toLowerCase();if(!/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)){alert("Please enter a complete domain name, such as mybusiness.com.");return;}const action=document.getElementById("request-action").value;const years=document.getElementById("request-years").value;const name=document.getElementById("request-name").value.trim();const subject=encodeURIComponent("HarvestHome Domains enquiry: "+domain);const body=encodeURIComponent("Hello HarvestHome Support,\n\nI would like to make this domain request:\nDomain: "+domain+"\nRequest: "+action+"\nPeriod: "+years+"\nName: "+(name||"Not provided")+"\n\nPlease confirm availability and the final price before I make payment.\n\nThank you.");window.location.href="mailto:support@harvesthome.ng?subject="+subject+"&body="+body;});})();
+</script>
 <section style="margin:34px auto 0;max-width:820px;text-align:left">
 <h2 style="text-align:center;color:#123d28">HarvestHome domain price guide</h2>
 <p style="text-align:center;color:#617168;margin:0 0 16px">Indicative starting prices based on WhoGoHost public retail rates plus ₦2,000. Final quotes are confirmed before payment.</p>
@@ -52,7 +71,7 @@ main{max-width:900px;margin:45px auto;padding:0 20px 60px}.card{background:#fff;
 <div class="point"><strong>Clear prices</strong><span>Registration and renewal prices shown before you order.</span></div>
 <div class="point"><strong>Secure registration</strong><span>Orders processed only after payment verification and your confirmation.</span></div>
 </div>
-<div class="actions"><a class="button primary" href="/">Explore HarvestHome</a><a class="button secondary" href="/contact">Contact HarvestHome</a></div>
+<div class="actions"><a class="button primary" href="/">Explore HarvestHome</a><a class="button secondary" href="mailto:support@harvesthome.ng?subject=HarvestHome%20Domains%20enquiry">Email HarvestHome Support</a></div>
 </section></main>
 <footer>© HarvestHome · <a href="/" style="color:#176b3b">harvesthome.ng</a></footer>
 </body></html>

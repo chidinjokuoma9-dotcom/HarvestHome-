@@ -958,7 +958,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/domains/rdap-lookup") {\n      return createDomainRdapLookupResponse(request);\n    }\n\n    if (url.pathname === "/api/imagekit/auth") {
+    if (url.pathname === "/api/domains/rdap-lookup") {
+      return createDomainRdapLookupResponse(request);
+    }
+
+    if (url.pathname === "/api/imagekit/auth") {
       return createImageKitUploadAuthResponse(request, env);
     }
 

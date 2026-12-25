@@ -961,7 +961,7 @@ async function createGo54TldPricingResponse(request, env) {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "vary": "Authorization" };
   const respond = (body, status) => new Response(JSON.stringify(body), { status, headers });
   if (request.method !== "GET") return respond({ error: "Method not allowed." }, 405);
-  const match = (request.headers.get("Authorization") || "").match(/^Bearer\\s+(.+)$/i);
+  const match = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
   if (!match) return respond({ error: "Administrator sign-in is required." }, 401);
   const config = await getPublicConfig(env, new URL(request.url));
   if (!config) return respond({ error: "HarvestHome authentication is unavailable." }, 503);

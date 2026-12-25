@@ -20,8 +20,16 @@ main{max-width:900px;margin:45px auto;padding:0 20px 60px}.card{background:#fff;
 <main><section class="card hero">
 <div class="badge">Coming soon</div><div class="logo" aria-hidden="true">🌐</div>
 <h1>Your business deserves its own place online.</h1>
-<p>We’re preparing HarvestHome Domains to help individuals and businesses find and register domain names, with clear pricing and secure checkout.</p>
-<div class="status"><strong>We’re completing our registrar connection.</strong><br>Domain search, final prices and registration will open after our provider checks are complete. No payment or registration is being accepted on this page yet.</div>
+<p>Check public registration records for your business, brand or next big idea. Final availability and registration are confirmed by our registrar partner.</p>
+<div style="max-width:650px;margin:24px auto 0;text-align:left">
+<label for="domain-name" style="display:block;font-weight:800;margin-bottom:9px">Check a domain name</label>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="domain-name" type="text" placeholder="e.g. mygreatbusiness.com" autocomplete="url" maxlength="253" style="flex:1;min-width:180px;padding:14px;border:1px solid #cbd9ce;border-radius:10px;font:inherit"><button id="domain-check" type="button" style="border:0;border-radius:10px;padding:0 19px;background:#176b3b;color:#fff;font:800 1rem system-ui;cursor:pointer">Check status</button></div>
+<p style="font-size:.88rem;color:#617168;margin:10px 0">Checks public registration records where RDAP is supported. It does not reserve a domain or guarantee GO54 can register it.</p>
+<div id="domain-result" class="status" role="status" aria-live="polite" style="margin-top:12px">Enter a complete domain name to check its public registration record.</div>
+</div>
+<script>
+(()=>{const i=document.getElementById("domain-name"),b=document.getElementById("domain-check"),r=document.getElementById("domain-result");if(!i||!b||!r)return;async function check(){const domain=i.value.trim().toLowerCase();if(!domain){r.textContent="Enter a domain name first.";return;}b.disabled=true;b.textContent="Checking…";r.textContent="Checking public registration records…";try{const x=await fetch("/api/domains/rdap-lookup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domain})});const d=await x.json();r.textContent=d.message||d.error||"The lookup could not be completed.";r.dataset.status=d.status||"error";}catch(e){r.textContent="The lookup service could not be reached. No availability conclusion was made.";r.dataset.status="unknown";}finally{b.disabled=false;b.textContent="Check status";}}b.addEventListener("click",check);i.addEventListener("keydown",e=>{if(e.key==="Enter")check();});})();
+</script>\n<div class="status"><strong>Important:</strong><br>Public RDAP results are preliminary only. Some extensions do not publish RDAP records, and reserved or premium names may not be registrable. Final availability and wholesale cost must be confirmed by GO54 before checkout opens. No payment or registration is accepted on this page yet.</div>
 <div class="points">
 <div class="point"><strong>Domain choices</strong><span>Popular extensions for businesses, brands and organisations.</span></div>
 <div class="point"><strong>Clear prices</strong><span>Registration and renewal prices shown before you order.</span></div>

@@ -927,11 +927,38 @@ async function createImageKitUploadAuthResponse(request, env) {
   }
 }
 
+
+async function createDomainRdapLookupResponse(request) {
+  const cors = { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "Access-Control-Allow-Origin":"https://harvesthome.ng", "Vary":"Origin" };
+  const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
+  if(request.method==="OPTIONS") return new Response(null,{status:204,headers:{...cors,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type"}});
+  if(request.method!=="POST") return respond({error:"Method not allowed."},405);
+  let body; try{body=await request.json();}catch{return respond({error:"Enter a valid domain name."},400);}
+  const domain=String(body?.domain||"").trim().toLowerCase().replace(/\.$/,"");
+  if(domain.length>253||domain.length<4||!domain.includes(".")||!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))
+    return respond({error:"Enter a complete domain name, such as example.com. International characters are not supported in this check yet."},400);
+  try{
+    const bootstrap=await fetch("https://rdap.org/domain/"+encodeURIComponent(domain),{method:"GET",redirect:"manual",headers:{Accept:"application/rdap+json, application/json"},signal:AbortSignal.timeout(8000)});
+    if(bootstrap.status===404) return respond({domain,status:"unsupported",message:"A public RDAP lookup service is not available for this extension. Ask the registrar to confirm availability."});
+    if([301,302,303,307,308].includes(bootstrap.status)){
+      const location=bootstrap.headers.get("Location"); if(!location)return respond({domain,status:"unknown",message:"The registry lookup could not be completed. Please try again."},502);
+      const target=new URL(location,"https://rdap.org"); if(target.protocol!=="https:"||target.username||target.password)return respond({domain,status:"unknown",message:"The registry returned an invalid lookup destination."},502);
+      const record=await fetch(target.toString(),{method:"GET",redirect:"follow",headers:{Accept:"application/rdap+json, application/json"},signal:AbortSignal.timeout(8000)});
+      if(record.status===200)return respond({domain,status:"registered",message:"A public registration record exists. This domain is not available for a new registration."});
+      if(record.status===404)return respond({domain,status:"no_record",message:"No public registration record was found. This is only a preliminary indication—not confirmation that the domain can be registered."});
+      if(record.status===429)return respond({domain,status:"rate_limited",message:"The registry lookup is temporarily rate-limited. Please try again later."},429);
+      return respond({domain,status:"unknown",message:"The registry could not confirm the domain status. Please try again or contact support."},502);
+    }
+    if(bootstrap.status===429)return respond({domain,status:"rate_limited",message:"The public lookup is temporarily rate-limited. Please try again later."},429);
+    return respond({domain,status:"unknown",message:"The public registration lookup is temporarily unavailable."},502);
+  }catch{return respond({domain,status:"unknown",message:"The public registration lookup timed out or could not be reached. No availability conclusion was made."},502);}
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/imagekit/auth") {
+    if (url.pathname === "/api/domains/rdap-lookup") {\n      return createDomainRdapLookupResponse(request);\n    }\n\n    if (url.pathname === "/api/imagekit/auth") {
       return createImageKitUploadAuthResponse(request, env);
     }
 

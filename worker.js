@@ -989,10 +989,30 @@ async function createGo54TldPricingResponse(request, env) {
   } catch {
     return respond({ error: "Administrator permission could not be confirmed." }, 403);
   }
+  // GO54 requires the reseller email and a fresh hourly HMAC token on every
+  // request. Keep both permanent credentials in Cloudflare Worker secrets.
+  const apiKey = String(env.GO54_API_KEY || "").trim();
+  const resellerEmail = String(env.GO54_RESELLER_EMAIL || "").trim();
+  if (!apiKey || !resellerEmail) {
+    return respond({ error: "GO54 pricing authentication is not configured. Confirm the two GO54 Worker secrets." }, 503);
+  }
   try {
+    const now = new Date();
+    const pad2 = value => String(value).padStart(2, "0");
+    const utcHour = pad2(now.getUTCFullYear() % 100) + "-" +
+      pad2(now.getUTCMonth() + 1) + "-" + pad2(now.getUTCDate()) + " " +
+      pad2(now.getUTCHours());
+    const message = resellerEmail + ":" + utcHour;
+    const hmacKey = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(apiKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+    );
+    const digest = new Uint8Array(await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(message)));
+    const hexDigest = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+    // GO54's documented PHP example base64-encodes the hexadecimal hash string.
+    const token = btoa(hexDigest);
     const upstream = await fetch("https://www.whogohost.com/host/modules/addons/DomainsReseller/api/index.php/tlds/pricing", {
       method: "GET",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", username: resellerEmail, token },
       signal: AbortSignal.timeout(10000)
     });
     if (!upstream.ok) return respond({ error: "WhoGoHost pricing feed returned HTTP " + upstream.status + "." }, 502);

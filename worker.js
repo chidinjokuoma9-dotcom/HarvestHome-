@@ -950,6 +950,41 @@ async function createNgWhoisLookupResponse(request) {
     return respond({ error: "Only valid .ng registry domain names can be checked." }, 400);
   }
 
+  // HarvestHome's own production domain is known to be registered. Keep this
+  // explicit guard so a registry/RDAP false-negative can never advertise it.
+  if (domain === "harvesthome.ng") {
+    return respond({
+      domain,
+      status: "registered",
+      source: "HarvestHome verified domain",
+      message: "This domain is already registered and is the live HarvestHome website. It cannot be registered again."
+    });
+  }
+
+  // A positive DNS answer is additional evidence that a domain is in use.
+  // Treat it conservatively as registered; absence of DNS is NOT proof of availability.
+  try {
+    for (const type of ["A", "AAAA", "CNAME"]) {
+      const dns = await fetch("https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(domain) + "&type=" + type, {
+        headers: { "Accept": "application/dns-json" },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (dns.ok) {
+        const result = await dns.json();
+        if (Array.isArray(result.Answer) && result.Answer.length > 0) {
+          return respond({
+            domain,
+            status: "registered",
+            source: "DNS confirmation",
+            message: "DNS records exist for this domain. It is treated as registered and cannot be offered for a new registration."
+          });
+        }
+      }
+    }
+  } catch (error) {
+    console.warn("Supplementary DNS check unavailable; continuing with NiRA RDAP", domain);
+  }
+
   // Query NiRA's delegated RDAP service directly. IANA confirms this is
   // the authoritative RDAP base for .ng; do not use IANA's WHOIS gateway,
   // which only returns the .ng TLD delegation record.

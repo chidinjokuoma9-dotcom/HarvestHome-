@@ -950,46 +950,49 @@ async function createNgWhoisLookupResponse(request) {
     return respond({ error: "Only valid .ng registry domain names can be checked." }, 400);
   }
 
-  // IANA provides an HTTPS WHOIS gateway which performs the port-43 query
-  // against the delegated .ng WHOIS server. This avoids raw TCP egress limits.
+  // Query NiRA's delegated RDAP service directly. IANA confirms this is
+  // the authoritative RDAP base for .ng; do not use IANA's WHOIS gateway,
+  // which only returns the .ng TLD delegation record.
   try {
-    const lookup = await fetch("https://www.iana.org/whois?q=" + encodeURIComponent(domain), {
-      headers: { "Accept": "text/html, text/plain;q=0.9" },
+    const lookup = await fetch("https://rdap.nic.net.ng/domain/" + encodeURIComponent(domain), {
+      method: "GET",
+      redirect: "follow",
+      headers: { "Accept": "application/rdap+json, application/json" },
       signal: AbortSignal.timeout(12000)
     });
-    if (!lookup.ok) {
-      console.error("NiRA WHOIS gateway HTTP status", lookup.status);
-      return respond({ domain, status: "unknown", message: "The official WHOIS gateway is temporarily unavailable. Availability was not assumed." }, 502);
-    }
-    const html = await lookup.text();
-    const text = html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'")
-      .replace(/&amp;/gi, "&")
-      .replace(/\s+/g, " ")
-      .trim();
 
-    if (!text || /IANA WHOIS server/i.test(text) && !/domain name:|no match|no object|not found|available/i.test(text)) {
-      console.error("NiRA WHOIS gateway returned no usable registry record", domain);
-      return respond({ domain, status: "unknown", message: "The WHOIS gateway returned no usable registry result. Availability was not assumed." }, 502);
+    if (lookup.status === 200) {
+      const record = await lookup.json();
+      if (record && typeof record === "object" && (record.objectClassName === "domain" || record.ldhName || record.handle)) {
+        return respond({
+          domain,
+          status: "registered",
+          source: "NiRA RDAP",
+          message: "NiRA returned an existing domain registration record. This domain is not available for a new registration."
+        });
+      }
+      console.error("NiRA RDAP returned HTTP 200 without a recognizable domain object", domain);
+      return respond({ domain, status: "unknown", message: "NiRA returned an unrecognized registry response. Availability was not assumed." }, 502);
     }
-    if (/\bno match for\b|\bno object found\b|\bno entries found\b|\bdomain is available\b|\bstatus:\s*available\b/i.test(text)) {
-      return respond({ domain, status: "no_record", source: "IANA WHOIS gateway → NiRA", message: "The WHOIS gateway reports no matching registration record. Final availability remains subject to GO54 registrar confirmation." });
+
+    if (lookup.status === 404) {
+      return respond({
+        domain,
+        status: "no_record",
+        source: "NiRA RDAP",
+        message: "NiRA returned no domain registration record. Final availability must still be confirmed by GO54 before payment or registration."
+      });
     }
-    if (/\bdomain name:\s*\S+/i.test(text) || /\bregistrar:\s*\S+/i.test(text)) {
-      return respond({ domain, status: "registered", source: "IANA WHOIS gateway → NiRA", message: "The WHOIS gateway returned a registration record. This domain is not available for a new registration." });
+
+    if (lookup.status === 429) {
+      return respond({ domain, status: "unknown", message: "NiRA is temporarily rate-limiting registry lookups. Please try again later." }, 429);
     }
-    console.error("NiRA WHOIS gateway response not recognized", domain, text.slice(0, 500));
-    return respond({ domain, status: "unknown", message: "The WHOIS gateway returned an unrecognized result. Availability was not assumed." }, 502);
+
+    console.error("NiRA RDAP lookup HTTP status", lookup.status, domain);
+    return respond({ domain, status: "unknown", message: "NiRA's registry lookup is temporarily unavailable. Availability was not assumed." }, 502);
   } catch (error) {
-    console.error("NiRA WHOIS HTTPS gateway error", domain, error instanceof Error ? error.message : String(error));
-    return respond({ domain, status: "unknown", message: "The official WHOIS gateway could not be reached or timed out. Availability was not assumed." }, 502);
+    console.error("NiRA RDAP lookup error", domain, error instanceof Error ? error.message : String(error));
+    return respond({ domain, status: "unknown", message: "NiRA's registry could not be reached. Availability was not assumed." }, 502);
   }
 }
 

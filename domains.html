@@ -64,7 +64,7 @@ async function invoke(body){const {data,error}=await client.functions.invoke("do
 $("check").onclick=async()=>{
  const domain=cleanDomain($("domain").value);$("domain").value=domain;quote.classList.add("hidden");checkout.classList.add("hidden");currentQuote=null;
  if(!domain){say("Enter a complete domain name first.","error");return;}
- $("check").disabled=true;$("check").textContent="Checking…";say("Checking public registration records and live GO54 pricing…");
+ $("check").disabled=true;$("check").textContent="Checking…";say("Checking public registration records and HarvestHome's fixed domain price…");
  try{const q=await invoke({action:"quote",domain});currentQuote=q;$("amount").textContent=money(q.retail_amount_naira)+" / year";quote.classList.remove("hidden");say("A preliminary no-record result was found. This does not reserve the name; GO54 makes the final check.","success");}
  catch(e){say(e.message||"Could not confirm this domain. No payment has been taken.","error");}
  finally{$("check").disabled=false;$("check").textContent="Check & get price";}

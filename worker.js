@@ -1,3 +1,5 @@
+import { connect } from "cloudflare:sockets";
+
 async function getPublicConfig(env, requestUrl) {
   try {
     const response = await env.ASSETS.fetch(new Request(new URL("/Config.js", requestUrl).toString()));
@@ -928,6 +930,77 @@ async function createImageKitUploadAuthResponse(request, env) {
 }
 
 
+async function createNgWhoisLookupResponse(request) {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": "https://harvesthome.ng",
+    "Vary": "Origin"
+  };
+  const respond = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: {
+      ...headers, "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    }});
+  }
+  if (request.method !== "POST") return respond({ error: "Method not allowed." }, 405);
+  let body;
+  try { body = await request.json(); } catch { return respond({ error: "Invalid lookup request." }, 400); }
+  const domain = String(body?.domain || "").trim().toLowerCase().replace(/\.$/, "");
+  if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:ng|com\.ng|org\.ng|net\.ng|name\.ng|edu\.ng|sch\.ng|gov\.ng)$/i.test(domain)) {
+    return respond({ error: "Only valid .ng registry domain names can be checked." }, 400);
+  }
+
+  let socket;
+  try {
+    socket = connect({ hostname: "whois.nic.net.ng", port: 43 });
+    await Promise.race([
+      socket.opened,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("WHOIS connection timeout")), 7000))
+    ]);
+    const writer = socket.writable.getWriter();
+    await writer.write(new TextEncoder().encode(domain + "\r\n"));
+    await writer.close();
+
+    const reader = socket.readable.getReader();
+    const decoder = new TextDecoder();
+    let output = "";
+    while (output.length < 32768) {
+      const part = await Promise.race([
+        reader.read(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("WHOIS response timeout")), 7000))
+      ]);
+      if (part.done) break;
+      output += decoder.decode(part.value, { stream: true });
+    }
+    output += decoder.decode();
+    await reader.cancel().catch(() => {});
+    await socket.close().catch(() => {});
+
+    const text = output.trim();
+    if (!text) return respond({ domain, status: "unknown", message: "NiRA WHOIS returned an empty response. Availability was not assumed." }, 502);
+
+    if (/^Domain Status:\s*Available\b/im.test(text)) {
+      return respond({ domain, status: "no_record", source: "NiRA WHOIS", message: "NiRA WHOIS reports this name as available. Final availability remains subject to GO54 registrar confirmation." });
+    }
+    if (/^Domain Status:\s*(?:No Object Found|Not Found)\b/im.test(text) ||
+        /^No match for\b/im.test(text)) {
+      return respond({ domain, status: "no_record", source: "NiRA WHOIS", message: "NiRA WHOIS reports no matching registration record. Final availability remains subject to GO54 registrar confirmation." });
+    }
+    if (/^Domain Name:\s*\S+/im.test(text) || /^Registrar:\s*\S+/im.test(text)) {
+      return respond({ domain, status: "registered", source: "NiRA WHOIS", message: "NiRA WHOIS returned a registration record. This domain is not available for a new registration." });
+    }
+    if (/rate.?limit|too many quer|try again later/i.test(text)) {
+      return respond({ domain, status: "rate_limited", message: "NiRA WHOIS is temporarily rate-limiting lookups. Please try again later." }, 429);
+    }
+    return respond({ domain, status: "unknown", message: "NiRA WHOIS returned an unrecognized response. Availability was not assumed." }, 502);
+  } catch {
+    try { if (socket) await socket.close(); } catch {}
+    return respond({ domain, status: "unknown", message: "NiRA WHOIS could not be reached or timed out. Availability was not assumed." }, 502);
+  }
+}
+
 async function createDomainRdapLookupResponse(request) {
   const cors = { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "Access-Control-Allow-Origin":"https://harvesthome.ng", "Vary":"Origin" };
   const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
@@ -1058,7 +1131,7 @@ export default {
       return createGo54TldPricingResponse(request, env);
     }
 
-    if (url.pathname === "/api/domains/rdap-lookup") {
+    if (url.pathname === "/api/domains/whois-ng") {\n      return createNgWhoisLookupResponse(request);\n    }\n\n    if (url.pathname === "/api/domains/rdap-lookup") {
       return createDomainRdapLookupResponse(request);
     }
 

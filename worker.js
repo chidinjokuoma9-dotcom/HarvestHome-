@@ -1,5 +1,3 @@
-import { connect } from "cloudflare:sockets";
-
 async function getPublicConfig(env, requestUrl) {
   try {
     const response = await env.ASSETS.fetch(new Request(new URL("/Config.js", requestUrl).toString()));
@@ -952,52 +950,46 @@ async function createNgWhoisLookupResponse(request) {
     return respond({ error: "Only valid .ng registry domain names can be checked." }, 400);
   }
 
-  let socket;
+  // IANA provides an HTTPS WHOIS gateway which performs the port-43 query
+  // against the delegated .ng WHOIS server. This avoids raw TCP egress limits.
   try {
-    socket = connect({ hostname: "whois.nic.net.ng", port: 43 });
-    await Promise.race([
-      socket.opened,
-      new Promise((_, reject) => setTimeout(() => reject(new Error("WHOIS connection timeout")), 7000))
-    ]);
-    const writer = socket.writable.getWriter();
-    await writer.write(new TextEncoder().encode(domain + "\r\n"));
-    await writer.close();
+    const lookup = await fetch("https://www.iana.org/whois?q=" + encodeURIComponent(domain), {
+      headers: { "Accept": "text/html, text/plain;q=0.9" },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!lookup.ok) {
+      console.error("NiRA WHOIS gateway HTTP status", lookup.status);
+      return respond({ domain, status: "unknown", message: "The official WHOIS gateway is temporarily unavailable. Availability was not assumed." }, 502);
+    }
+    const html = await lookup.text();
+    const text = html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&amp;/gi, "&")
+      .replace(/\s+/g, " ")
+      .trim();
 
-    const reader = socket.readable.getReader();
-    const decoder = new TextDecoder();
-    let output = "";
-    while (output.length < 32768) {
-      const part = await Promise.race([
-        reader.read(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("WHOIS response timeout")), 7000))
-      ]);
-      if (part.done) break;
-      output += decoder.decode(part.value, { stream: true });
+    if (!text || /IANA WHOIS server/i.test(text) && !/domain name:|no match|no object|not found|available/i.test(text)) {
+      console.error("NiRA WHOIS gateway returned no usable registry record", domain);
+      return respond({ domain, status: "unknown", message: "The WHOIS gateway returned no usable registry result. Availability was not assumed." }, 502);
     }
-    output += decoder.decode();
-    await reader.cancel().catch(() => {});
-    await socket.close().catch(() => {});
-
-    const text = output.trim();
-    if (!text) return respond({ domain, status: "unknown", message: "NiRA WHOIS returned an empty response. Availability was not assumed." }, 502);
-
-    if (/^Domain Status:\s*Available\b/im.test(text)) {
-      return respond({ domain, status: "no_record", source: "NiRA WHOIS", message: "NiRA WHOIS reports this name as available. Final availability remains subject to GO54 registrar confirmation." });
+    if (/\bno match for\b|\bno object found\b|\bno entries found\b|\bdomain is available\b|\bstatus:\s*available\b/i.test(text)) {
+      return respond({ domain, status: "no_record", source: "IANA WHOIS gateway → NiRA", message: "The WHOIS gateway reports no matching registration record. Final availability remains subject to GO54 registrar confirmation." });
     }
-    if (/^Domain Status:\s*(?:No Object Found|Not Found)\b/im.test(text) ||
-        /^No match for\b/im.test(text)) {
-      return respond({ domain, status: "no_record", source: "NiRA WHOIS", message: "NiRA WHOIS reports no matching registration record. Final availability remains subject to GO54 registrar confirmation." });
+    if (/\bdomain name:\s*\S+/i.test(text) || /\bregistrar:\s*\S+/i.test(text)) {
+      return respond({ domain, status: "registered", source: "IANA WHOIS gateway → NiRA", message: "The WHOIS gateway returned a registration record. This domain is not available for a new registration." });
     }
-    if (/^Domain Name:\s*\S+/im.test(text) || /^Registrar:\s*\S+/im.test(text)) {
-      return respond({ domain, status: "registered", source: "NiRA WHOIS", message: "NiRA WHOIS returned a registration record. This domain is not available for a new registration." });
-    }
-    if (/rate.?limit|too many quer|try again later/i.test(text)) {
-      return respond({ domain, status: "rate_limited", message: "NiRA WHOIS is temporarily rate-limiting lookups. Please try again later." }, 429);
-    }
-    return respond({ domain, status: "unknown", message: "NiRA WHOIS returned an unrecognized response. Availability was not assumed." }, 502);
-  } catch {
-    try { if (socket) await socket.close(); } catch {}
-    return respond({ domain, status: "unknown", message: "NiRA WHOIS could not be reached or timed out. Availability was not assumed." }, 502);
+    console.error("NiRA WHOIS gateway response not recognized", domain, text.slice(0, 500));
+    return respond({ domain, status: "unknown", message: "The WHOIS gateway returned an unrecognized result. Availability was not assumed." }, 502);
+  } catch (error) {
+    console.error("NiRA WHOIS HTTPS gateway error", domain, error instanceof Error ? error.message : String(error));
+    return respond({ domain, status: "unknown", message: "The official WHOIS gateway could not be reached or timed out. Availability was not assumed." }, 502);
   }
 }
 

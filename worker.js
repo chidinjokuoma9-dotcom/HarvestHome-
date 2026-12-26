@@ -1131,7 +1131,11 @@ export default {
       return createGo54TldPricingResponse(request, env);
     }
 
-    if (url.pathname === "/api/domains/whois-ng") {\n      return createNgWhoisLookupResponse(request);\n    }\n\n    if (url.pathname === "/api/domains/rdap-lookup") {
+    if (url.pathname === "/api/domains/whois-ng") {
+      return createNgWhoisLookupResponse(request);
+    }
+
+    if (url.pathname === "/api/domains/rdap-lookup") {
       return createDomainRdapLookupResponse(request);
     }
 

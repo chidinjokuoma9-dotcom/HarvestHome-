@@ -60,7 +60,7 @@ const money=n=>"₦"+Number(n).toLocaleString("en-NG");
 function say(msg,kind="notice"){result.className="notice "+kind;result.textContent=msg;}
 function cleanDomain(v){return v.trim().toLowerCase().replace(/\.$/,"");}
 async function session(){if(!client)throw new Error("Secure account connection is unavailable. Please contact support.");const {data,error}=await client.auth.getSession();if(error)throw error;currentUser=data.session?.user||null;return currentUser;}
-async function invoke(body){const {data,error}=await client.functions.invoke("domain-checkout",{body});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
+async function invoke(body){const {data,error}=await client.functions.invoke("domain-checkout",{body});if(error){let detail="";try{const response=error.context;if(response){const copy=response.clone?response.clone():response;const payload=await copy.json();detail=payload?.error||payload?.message||"";}}catch{}throw new Error(detail||error.message||"Domain service could not complete the request. Please try again.");}if(data?.error)throw new Error(data.error);return data;}
 $("check").onclick=async()=>{
  const domain=cleanDomain($("domain").value);$("domain").value=domain;quote.classList.add("hidden");checkout.classList.add("hidden");currentQuote=null;
  if(!domain){say("Enter a complete domain name first.","error");return;}

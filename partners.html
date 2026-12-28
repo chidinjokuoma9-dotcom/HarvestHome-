@@ -51,15 +51,21 @@
  const safeUrl=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};
  async function load(){
   const c=window.HARVESTHOME_CONFIG;
-  if(!window.supabase||!c?.SUPABASE_URL||!c?.SUPABASE_ANON_KEY){root.innerHTML='<div class="empty">Partner profiles are temporarily unavailable. Please try again later.</div>';count.textContent='Unavailable';return}
-  const db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);
+  if(!c?.SUPABASE_URL||!c?.SUPABASE_ANON_KEY){
+   root.innerHTML='<div class="empty">Partner profiles are temporarily unavailable. Please contact support@harvesthome.ng.</div>';count.textContent='Unavailable';return;
+  }
+  const endpoint=c.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/partner_storefronts?select=slug,business_name,tagline,description,country,website,logo_url,cover_url&is_published=eq.true&removed_at=is.null&order=business_name.asc';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
-   const {data,error}=await db.from('partner_storefronts').select('slug,business_name,tagline,description,country,website,logo_url,cover_url').eq('is_published',true).order('business_name');
-   if(error)throw error;
-   const rows=data||[];count.textContent=rows.length+' approved '+(rows.length===1?'partner':'partners');
-   if(!rows.length){root.innerHTML='<div class="empty" style="grid-column:1/-1"><h3>No public partner storefronts yet</h3><p>Our partner directory will display businesses as soon as their profiles are approved and published.</p><a class="btn" href="/partnerships.html">Explore partnership opportunities</a></div>';return}
+   const response=await fetch(endpoint,{method:'GET',headers:{apikey:c.SUPABASE_ANON_KEY,Authorization:'Bearer '+c.SUPABASE_ANON_KEY,Accept:'application/json'},cache:'no-store',signal:controller.signal});
+   if(!response.ok){const detail=await response.text();console.error('Partner directory REST error',response.status,detail);throw new Error('Partner directory request failed ('+response.status+').');}
+   const rows=await response.json();
+   if(!Array.isArray(rows))throw new Error('Unexpected partner directory response.');
+   count.textContent=rows.length+' approved '+(rows.length===1?'partner':'partners');
+   if(!rows.length){root.innerHTML='<div class="empty" style="grid-column:1/-1"><h3>No public partner storefronts yet</h3><p>Our partner directory will display businesses as soon as their profiles are approved and published.</p><a class="btn" href="/partnerships.html">Explore partnership opportunities</a></div>';return;}
    root.innerHTML=rows.map(p=>'<article class="partner"><div class="cover" style="'+(safeUrl(p.cover_url)?'background-image:url(&quot;'+esc(safeUrl(p.cover_url))+'&quot;)':'')+'"></div><div class="body"><div class="identity">'+(safeUrl(p.logo_url)?'<img class="logo" src="'+esc(safeUrl(p.logo_url))+'" alt="'+esc(p.business_name)+' logo" loading="lazy">':'<div class="logo placeholder" aria-hidden="true">🌿</div>')+'<span class="badge">✓ Official Partner</span></div><h3>'+esc(p.business_name)+'</h3><p class="tagline">'+esc(p.tagline||p.country||'HarvestHome partner')+'</p><p>'+esc((p.description||'').slice(0,155))+(String(p.description||'').length>155?'…':'')+'</p><div class="meta"><span>🌍 '+esc(p.country||'Location not specified')+'</span>'+(safeUrl(p.website)?'<span>↗ Website available</span>':'')+'</div><a class="open" href="/partner-storefront.html?slug='+encodeURIComponent(p.slug)+'">Visit storefront <span>→</span></a></div></article>').join('');
-  }catch(e){console.warn('Partner directory load failed:',e);root.innerHTML='<div class="empty">We could not load partner profiles right now. Please refresh or try again later.</div>';count.textContent='Please retry'}
+  }catch(e){console.error('Partner directory load failed:',e);root.innerHTML='<div class="empty">We could not load partner profiles right now. Please refresh or try again later. If the problem continues, contact support@harvesthome.ng.</div>';count.textContent='Please retry';}
+  finally{clearTimeout(timer);}
  }
  load();
 })();

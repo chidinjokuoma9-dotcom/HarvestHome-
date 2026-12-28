@@ -200,5 +200,22 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Config.js?v=v10cachefix2"></script>
 <script src="App.js?v=v10cachefix19"></script>
+<script>
+/* Safe PWA update registration: lifecycle only; no asset/API caching. */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then(function (registration) {
+        return registration.update().catch(function (error) {
+          console.warn("HarvestHome update check was deferred:", error);
+        });
+      })
+      .catch(function (error) {
+        console.warn("HarvestHome app update registration unavailable:", error);
+      });
+  });
+})();
+</script>
 </body>
 </html>

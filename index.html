@@ -197,9 +197,77 @@
   });
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="Config.js?v=marketplace-restore-20261228"></script>
-<script src="App.js?v=marketplace-restore-20261228"></script>
+<script>
+/* Reliable marketplace bootstrap: load and verify the public config and Supabase
+   client before App.js executes. Cache-busted retries prevent a transient CDN or
+   stale asset response from leaving the app with a permanently null client. */
+(async function () {
+  const app = document.getElementById("app");
+  const showError = (message) => {
+    if (!app || window.__HARVESTHOME_APP_READY) return;
+    app.innerHTML = '<div style="max-width:700px;margin:60px auto;padding:28px;font-family:system-ui,sans-serif;color:#17351f;background:#fff;border:1px solid #e1e8e1;border-radius:18px"><h1>🌿 HarvestHome</h1><h2>Marketplace connection is loading</h2><p>We could not load a required public service file. Please check your connection and refresh. Your account and listings have not been changed.</p><p style="color:#8b342b;overflow-wrap:anywhere">' + String(message || "Unknown loading error").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])) + '</p><button onclick="location.reload()" style="padding:12px 18px;background:#176b3b;color:#fff;border:0;border-radius:8px;font-weight:700">Try again</button></div>';
+  };
+  const loadScript = (src, timeoutMs = 15000) => new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      script.onload = script.onerror = null;
+      error ? reject(error) : resolve();
+    };
+    const timer = setTimeout(() => finish(new Error("Timed out loading " + src)), timeoutMs);
+    script.src = src;
+    script.onload = () => finish();
+    script.onerror = () => finish(new Error("Could not load " + src));
+    document.head.appendChild(script);
+  });
+  const version = "20261228-bootstrap2";
+  try {
+    let configError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await loadScript("/Config.js?v=" + version + (attempt ? "&retry=1" : ""));
+        const c = window.HARVESTHOME_CONFIG;
+        if (!c || !/^https:\/\//.test(c.SUPABASE_URL || "") || !c.SUPABASE_ANON_KEY) {
+          throw new Error("Config.js loaded but did not expose the required public Supabase settings.");
+        }
+        configError = null;
+        break;
+      } catch (error) {
+        configError = error;
+      }
+    }
+    if (configError) throw configError;
+
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      let clientError;
+      for (const src of [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+        "https://unpkg.com/@supabase/supabase-js@2"
+      ]) {
+        try {
+          await loadScript(src);
+          if (window.supabase && typeof window.supabase.createClient === "function") {
+            clientError = null;
+            break;
+          }
+          clientError = new Error("Supabase library loaded without its browser client.");
+        } catch (error) {
+          clientError = error;
+        }
+      }
+      if (clientError) throw clientError;
+    }
+
+    await loadScript("/App.js?v=" + version);
+  } catch (error) {
+    console.error("HarvestHome bootstrap failed:", error);
+    showError(error && error.message ? error.message : error);
+  }
+})();
+</script>
 <script>
 /* Safe PWA update registration: lifecycle only; no asset/API caching. */
 (function () {

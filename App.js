@@ -148,7 +148,7 @@ const users=()=>{let us=json(KEYS.users,[]);if(!us.some(u=>u.email===DEMO_ADMIN.
 const session=()=>json(KEYS.session,null);
 const user=()=> authUser ? ({...authUser,...(authProfile||{}), email:authUser.email, id:authUser.id, name:(authProfile&&authProfile.full_name)||authUser.user_metadata?.full_name||authUser.email, role:(authProfile&&authProfile.role)||authUser.user_metadata?.role||"Buyer"}) : (session()?users().find(u=>u.email===session().email):null);
 const countryInfo=()=>C.SUPPORTED_COUNTRIES.find(x=>x.name===state.country)||C.SUPPORTED_COUNTRIES[0];
-const listings=()=>json(KEYS.sellerListings,[]).filter(l=>l&&l.seller_id&&String(l.status||"").toLowerCase()==="approved"&&!freeListingExpired(l));
+const listings=()=>json(KEYS.sellerListings,[]).filter(l=>l&&l.seller_id&&String(l.status||"").toLowerCase()==="approved");
 async function resolveListing(listingId){
   const id=String(listingId||"").trim();
   if(!id)return null;
@@ -158,7 +158,7 @@ async function resolveListing(listingId){
   try{
     const {data,error}=await sb.from("listings").select("*").eq("id",id).maybeSingle();
     if(error||!data)return null;
-    if(String(data.status||"").toLowerCase()!=="approved"||freeListingExpired(data))return null;
+    if(String(data.status||"").toLowerCase()!=="approved")return null;
     let sellerName=data.seller_name||"HarvestHome Seller";
     try{
       if(data.seller_id){
@@ -179,7 +179,7 @@ async function ensureSharedListing(){
   if(!id){state.sharedListingChecked=true;return;}
   if(state.sharedListing&&String(state.sharedListing.id)===String(id)){state.sharedListingChecked=true;return;}
   const listing=await resolveListing(id);
-  if(listing&&String(listing.status||"").toLowerCase()==="approved"&&!freeListingExpired(listing)){
+  if(listing&&String(listing.status||"").toLowerCase()==="approved"){
     state.sharedListing=listing;
   }
   state.sharedListingChecked=true;
@@ -223,7 +223,7 @@ async function syncListings(){
       if(!l||!l.seller_id)return false;
       if(String(l.status||"").trim().toLowerCase()==="deleted")return false;
       if(String(l.status||"approved").trim().toLowerCase()!=="approved")return false;
-      return !freeListingExpired(l);
+      return true;
     });
 
     // Seller names and verification are optional enrichment only.
@@ -1086,7 +1086,7 @@ function cat(label,title,imageKey,value){
  return `<button class="category-card hh-category-card" data-cat="${esc(value)}"><img src="${photos[label]}" alt="" loading="lazy" decoding="async"><span class="hh-category-title">${esc(title)}</span></button>`;
 }
 function flag(c){return ({NG:"🇳🇬",GH:"🇬🇭",KE:"🇰🇪",ZA:"🇿🇦",GB:"🇬🇧",US:"🇺🇸",CA:"🇨🇦",AE:"🇦🇪"}[c]||"🌍")}
-function filtered(){let q=state.search.toLowerCase().trim();const terms=q.split(/\s+/).filter(Boolean);const min=state.priceMin===""?null:Number(state.priceMin);const max=state.priceMax===""?null:Number(state.priceMax);const rows=listings().filter(l=>(l.status||"approved")==="approved"&&!freeListingExpired(l)&&(l.country||"Nigeria")===state.country&&(!terms.length||terms.every(t=>`${l.title} ${l.category} ${l.location} ${l.description} ${l.seller}`.toLowerCase().includes(t)))&&(state.location==="All locations"||l.location===state.location)&&(state.category==="All categories"||normalizeCategory(l.category)===normalizeCategory(state.category))&&(state.mode==="All"||l.mode===state.mode)&&(min===null||Number(l.price||0)>=min)&&(max===null||Number(l.price||0)<=max));return rows.sort((a,b)=>state.sort==="newest"?new Date(b.created_at||0)-new Date(a.created_at||0):state.sort==="price_low"?Number(a.price||0)-Number(b.price||0):state.sort==="price_high"?Number(b.price||0)-Number(a.price||0):Number(isFeatured(b))-Number(isFeatured(a)))}
+function filtered(){let q=state.search.toLowerCase().trim();const terms=q.split(/\s+/).filter(Boolean);const min=state.priceMin===""?null:Number(state.priceMin);const max=state.priceMax===""?null:Number(state.priceMax);const rows=listings().filter(l=>(l.status||"approved")==="approved"&&(l.country||"Nigeria")===state.country&&(!terms.length||terms.every(t=>`${l.title} ${l.category} ${l.location} ${l.description} ${l.seller}`.toLowerCase().includes(t)))&&(state.location==="All locations"||l.location===state.location)&&(state.category==="All categories"||normalizeCategory(l.category)===normalizeCategory(state.category))&&(state.mode==="All"||l.mode===state.mode)&&(min===null||Number(l.price||0)>=min)&&(max===null||Number(l.price||0)<=max));return rows.sort((a,b)=>state.sort==="newest"?new Date(b.created_at||0)-new Date(a.created_at||0):state.sort==="price_low"?Number(a.price||0)-Number(b.price||0):state.sort==="price_high"?Number(b.price||0)-Number(a.price||0):Number(isFeatured(b))-Number(isFeatured(a)))}
 function openListingMediaViewer(listingId,index=0){
   const l=listings().find(x=>String(x.id)===String(listingId));
   if(!l)return;

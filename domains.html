@@ -91,9 +91,12 @@ $("pay").onclick=async()=>{
 async function loadOrders(){
  const list=$("order-list");list.textContent="Loading…";
  try{const user=await session();if(!user){list.textContent="Sign in to view your orders.";return;}
- const {data,error}=await client.from("domain_orders").select("id,domain_name,payment_status,registrar_status,created_at,failure_message").eq("user_id",user.id).order("created_at",{ascending:false}).limit(10);
+ const {data,error}=await client.from("domain_orders").select("id,domain_name,action,payment_status,registrar_status,created_at,paid_at,completed_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(10);
  if(error)throw error;if(!data?.length){list.textContent="No domain orders yet.";return;}
- list.innerHTML=data.map(o=>'<div class="notice"><strong>'+String(o.domain_name).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</strong><br>Payment: '+o.payment_status+' · Registration: '+o.registrar_status+(o.failure_message?'<br><span class="small">'+String(o.failure_message).replace(/[&<>"]/g," ")+'</span>':'')+'</div>').join("");
+ const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const paymentLabel={success:"Payment received",initialized:"Awaiting payment",failed:"Payment failed",refunded:"Refunded",not_started:"Not paid"};
+ const registrarLabel={queued:"Awaiting registration processing",processing:"Registration being processed",active:"Domain registered and active",failed:"Registration needs attention",cancelled:"Order cancelled",not_submitted:"Not yet submitted"};
+ list.innerHTML=data.map(o=>'<div class="notice"><strong>'+esc(o.domain_name)+'</strong><br>Order: '+esc(o.action)+'<br><strong>Payment:</strong> '+(paymentLabel[o.payment_status]||esc(o.payment_status))+'<br><strong>Domain status:</strong> '+(registrarLabel[o.registrar_status]||esc(o.registrar_status))+(o.registrar_status==="queued"&&o.payment_status==="success"?'<br><span class="small">Your payment is confirmed. HarvestHome will process registration after registrar wallet readiness. This domain is not registered yet.</span>':o.registrar_status==="active"&&o.completed_at?'<br><span class="small">Registration confirmed: '+esc(new Date(o.completed_at).toLocaleString())+'</span>':'')+'</div>').join("");
  }catch(e){list.textContent=e.message||"Could not load your orders.";}
 }
 $("load-orders").onclick=loadOrders;

@@ -26,8 +26,7 @@ returns boolean
 language sql immutable
 set search_path=''
 as $$
-  select coalesce(btrim(p_category),'') in
-    ('Houses','Land','Commercial Property','Vehicles & Machinery');
+  select coalesce(btrim(p_category),'') = 'Vehicles & Machinery';
 $$;
 
 create table if not exists public.seller_listing_documents (

@@ -148,6 +148,8 @@ const users=()=>{let us=json(KEYS.users,[]);if(!us.some(u=>u.email===DEMO_ADMIN.
 const session=()=>json(KEYS.session,null);
 const user=()=> authUser ? ({...authUser,...(authProfile||{}), email:authUser.email, id:authUser.id, name:(authProfile&&authProfile.full_name)||authUser.user_metadata?.full_name||authUser.email, role:(authProfile&&authProfile.role)||authUser.user_metadata?.role||"Buyer"}) : (session()?users().find(u=>u.email===session().email):null);
 const countryInfo=()=>C.SUPPORTED_COUNTRIES.find(x=>x.name===state.country)||C.SUPPORTED_COUNTRIES[0];
+const REMOVED_MARKETPLACE_CATEGORIES=new Set(["Houses","Housing","Land","Commercial Property","Agricultural Services"]);
+const isActiveMarketplaceCategory=category=>!REMOVED_MARKETPLACE_CATEGORIES.has(String(category||"").trim());
 const listings=()=>json(KEYS.sellerListings,[]).filter(l=>l&&l.seller_id&&String(l.status||"").toLowerCase()==="approved");
 async function resolveListing(listingId){
   const id=String(listingId||"").trim();
@@ -158,7 +160,7 @@ async function resolveListing(listingId){
   try{
     const {data,error}=await sb.from("listings").select("*").eq("id",id).maybeSingle();
     if(error||!data)return null;
-    if(String(data.status||"").toLowerCase()!=="approved")return null;
+    if(String(data.status||"").toLowerCase()!=="approved"||!isActiveMarketplaceCategory(data.category))return null;
     let sellerName=data.seller_name||"HarvestHome Seller";
     try{
       if(data.seller_id){
@@ -1086,7 +1088,7 @@ function cat(label,title,imageKey,value){
  return `<button class="category-card hh-category-card" data-cat="${esc(value)}"><img src="${photos[label]}" alt="" loading="lazy" decoding="async"><span class="hh-category-title">${esc(title)}</span></button>`;
 }
 function flag(c){return ({NG:"🇳🇬",GH:"🇬🇭",KE:"🇰🇪",ZA:"🇿🇦",GB:"🇬🇧",US:"🇺🇸",CA:"🇨🇦",AE:"🇦🇪"}[c]||"🌍")}
-function filtered(){let q=state.search.toLowerCase().trim();const terms=q.split(/\s+/).filter(Boolean);const min=state.priceMin===""?null:Number(state.priceMin);const max=state.priceMax===""?null:Number(state.priceMax);const rows=listings().filter(l=>(l.status||"approved")==="approved"&&(l.country||"Nigeria")===state.country&&(!terms.length||terms.every(t=>`${l.title} ${l.category} ${l.location} ${l.description} ${l.seller}`.toLowerCase().includes(t)))&&(state.location==="All locations"||l.location===state.location)&&(state.category==="All categories"||normalizeCategory(l.category)===normalizeCategory(state.category))&&(state.mode==="All"||l.mode===state.mode)&&(min===null||Number(l.price||0)>=min)&&(max===null||Number(l.price||0)<=max));return rows.sort((a,b)=>state.sort==="newest"?new Date(b.created_at||0)-new Date(a.created_at||0):state.sort==="price_low"?Number(a.price||0)-Number(b.price||0):state.sort==="price_high"?Number(b.price||0)-Number(a.price||0):Number(isFeatured(b))-Number(isFeatured(a)))}
+function filtered(){let q=state.search.toLowerCase().trim();const terms=q.split(/\s+/).filter(Boolean);const min=state.priceMin===""?null:Number(state.priceMin);const max=state.priceMax===""?null:Number(state.priceMax);const rows=listings().filter(l=>isActiveMarketplaceCategory(l.category)&&(l.status||"approved")==="approved"&&(l.country||"Nigeria")===state.country&&(!terms.length||terms.every(t=>`${l.title} ${l.category} ${l.location} ${l.description} ${l.seller}`.toLowerCase().includes(t)))&&(state.location==="All locations"||l.location===state.location)&&(state.category==="All categories"||normalizeCategory(l.category)===normalizeCategory(state.category))&&(state.mode==="All"||l.mode===state.mode)&&(min===null||Number(l.price||0)>=min)&&(max===null||Number(l.price||0)<=max));return rows.sort((a,b)=>state.sort==="newest"?new Date(b.created_at||0)-new Date(a.created_at||0):state.sort==="price_low"?Number(a.price||0)-Number(b.price||0):state.sort==="price_high"?Number(b.price||0)-Number(a.price||0):Number(isFeatured(b))-Number(isFeatured(a)))}
 function openListingMediaViewer(listingId,index=0){
   const l=listings().find(x=>String(x.id)===String(listingId));
   if(!l)return;

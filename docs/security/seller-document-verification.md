@@ -6,11 +6,9 @@ Status: implementation design on an isolated feature branch. Production applicat
 Add a risk-based seller-document review and fraud-reporting flow without changing existing listing publication, Paystack, partner-store subscriptions, seller badge verification, chat/calling, newsroom, SEO, or current listing-media storage.
 
 ## Category policy (Nigeria-first; legal review required before enforcement)
-- Houses / Land / Commercial Property: request evidence that the seller owns the asset or is authorised to advertise it (for example title/ownership evidence, deed, survey or written authority as relevant). No single uploaded document should be represented as conclusive proof of title.
 - Vehicles & Machinery: request ownership or dealer/agency authority evidence when risk warrants it.
 - Equipment: request ownership or authority evidence for high-value equipment; apply sector-specific business documents only where legally applicable.
 - Farm Produce / ordinary Products: no blanket CAC or SCUML requirement for individual sellers. Apply targeted checks for suspicious, regulated, counterfeit, stolen, unsafe or prohibited goods.
-- Agricultural Services: request licences/certificates only for regulated activities.
 - Professional Skill Work: remains open to individuals; professional licences only for regulated professions.
 - CAC: request for registered-company sellers where applicable; do not make it a universal prerequisite for individuals.
 - SCUML: request only where the seller's actual activity falls within the applicable DNFBP/designated categories and current rules. It is not a universal business certificate and must not be represented as one. SCUML registration is free.
